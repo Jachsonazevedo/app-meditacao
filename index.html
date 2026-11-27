@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#183F35">
+<!-- Política de segurança: só carrega código, fontes e imagens do próprio site. Nenhum código escrito direto na página.
+     Ao usar áudios ou um servidor em outro endereço, acrescente o domínio em media-src / connect-src (ver docs/SECURITY.md). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#132F29">
 <meta name="description" content="SOMA: uma plataforma de áudio para aprender, se conhecer e se desenvolver ao longo da vida. A vida é uma descoberta contínua.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,34 +21,32 @@
 <link rel="icon" href="icones/icone-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
 <link rel="preload" href="fontes/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/soma.css?v=2.2.0">
+<link rel="stylesheet" href="css/soma.css?v=2.3.0">
 <title>SOMA · A vida é uma descoberta contínua.</title>
-<script>
-/* aplica tema e tamanho do texto antes de desenhar, para não piscar */
-try { var a = JSON.parse(localStorage.getItem('soma.aparencia')) || {}; if (a.tema) document.documentElement.setAttribute('data-tema', a.tema);
-  if (a.fonte) { document.documentElement.style.fontSize = a.fonte + '%'; document.documentElement.setAttribute('data-fonte', a.fonte); } } catch (e) {}
-</script>
+<script src="js/aparencia.js?v=2.3.0"></script>
 </head>
 <body>
-<a class="pular" href="#conteudo" onclick="event.preventDefault();document.getElementById('conteudo').focus()">Pular para o conteúdo</a>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <nav id="navegacao" aria-label="Navegação principal"></nav>
 <main id="conteudo" tabindex="-1"></main>
 <div id="mini" hidden role="region" aria-label="Player"></div>
-<dialog id="player" aria-labelledby="player-tit"></dialog>
+<dialog id="player" aria-labelledby="player-tit" data-tema="escuro"></dialog>
 <dialog id="folha" aria-labelledby="folha-tit"></dialog>
 <div id="trava" hidden role="dialog" aria-modal="true" aria-label="Proteção com 4 números"></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 <input type="file" id="foto-in" accept="image/*" hidden>
 <audio id="soma-audio" preload="none"></audio>
-<noscript><p style="padding:24px;font-size:20px">Para usar o SOMA, ative o JavaScript no seu navegador.</p></noscript>
-<script src="js/config.js?v=2.2.0"></script>
-<script src="js/icones.js?v=2.2.0"></script>
-<script src="dados/catalogo.js?v=2.2.0"></script>
-<script src="js/estado.js?v=2.2.0"></script>
-<script src="js/som.js?v=2.2.0"></script>
-<script src="js/audio.js?v=2.2.0"></script>
-<script src="js/guia.js?v=2.2.0"></script>
-<script src="js/telas.js?v=2.2.0"></script>
-<script src="js/app.js?v=2.2.0"></script>
+<noscript><p class="sem-js">Para usar o SOMA, ative o JavaScript no seu navegador.</p></noscript>
+<script src="js/config.js?v=2.3.0"></script>
+<script src="dados/textos.pt-BR.js?v=2.3.0"></script>
+<script src="js/icones.js?v=2.3.0"></script>
+<script src="dados/catalogo.js?v=2.3.0"></script>
+<script src="js/estado.js?v=2.3.0"></script>
+<script src="js/servicos.js?v=2.3.0"></script>
+<script src="js/som.js?v=2.3.0"></script>
+<script src="js/audio.js?v=2.3.0"></script>
+<script src="js/guia.js?v=2.3.0"></script>
+<script src="js/telas.js?v=2.3.0"></script>
+<script src="js/app.js?v=2.3.0"></script>
 </body>
 </html>

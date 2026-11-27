@@ -5,7 +5,8 @@
    O servidor recebe { mensagem, historico } e devolve { mensagens: [{ texto, cards, links }], opcoes } (ver README.md).
    A conversa fica só na memória: não é guardada no aparelho. */
 (function () {
-  var N = function (s) { return SOMA.dados.normalizar(s); };
+  var CAT = SOMA.servicos.catalogo;
+  var N = function (s) { return CAT.normalizar(s); };
   function palavras(t) { return t.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean); }
   /* uma chave de uma palavra casa com o começo de uma palavra do texto; chave com espaço casa com a frase */
   function casa(t, ps, chave) {
@@ -62,7 +63,7 @@
   var SAUDACAO = ['oi', 'ola', 'bom', 'boa', 'dia', 'tarde', 'noite', 'tudo', 'bem', 'e', 'ai', 'opa', 'eae', 'hey'];
   var ctx = { pendente: null, tentativas: 0, historico: [] };
 
-  function disponiveis(ids) { return (ids || []).filter(function (id) { var e = SOMA.dados.exp(id); return e && e.disponivel && e.audio; }); }
+  function disponiveis(ids) { return (ids || []).filter(function (id) { var e = CAT.exp(id); return e && e.disponivel && e.audio; }); }
 
   function resultado(intencao, op) {
     ctx.pendente = null; ctx.tentativas = 0;
@@ -72,10 +73,10 @@
       msgs.push({ texto: ids.length > 1 ? 'Estas são boas opções para agora. Comece pela primeira:' : 'Esta é uma boa opção para agora:', cards: ids.slice(0, 2) });
       if (op.respirar) msgs.push({ texto: 'Se quiser, também há uma respiração guiada, bem suave.', links: [{ rotulo: 'Abrir a respiração guiada', href: '#/respirar' }] });
     } else if (op.universo) {
-      var u = SOMA.dados.universo(op.universo), reais = SOMA.dados.doUniverso(op.universo).filter(function (e) { return e.disponivel; });
+      var u = CAT.universo(op.universo), reais = CAT.doUniverso(op.universo).filter(function (e) { return e.disponivel; });
       if (reais.length) msgs.push({ texto: 'No universo “' + u.nome + '” você já pode ouvir:', cards: reais.slice(0, 2).map(function (e) { return e.id; }) });
       else msgs.push({ texto: 'Os conteúdos de “' + u.nome + '” ainda estão em preparação. Não quero indicar algo que ainda não existe. Veja o que está planejado:' });
-      var prep = (op.preparar || SOMA.dados.doUniverso(op.universo).filter(function (e) { return !e.disponivel; }).map(function (e) { return e.id; })).slice(0, 2);
+      var prep = (op.preparar || CAT.doUniverso(op.universo).filter(function (e) { return !e.disponivel; }).map(function (e) { return e.id; })).slice(0, 2);
       if (prep.length) msgs.push({ cards: prep });
       msgs.push({ links: [{ rotulo: 'Abrir o universo ' + u.nome, href: '#/universo/' + u.id }] });
     }
@@ -119,7 +120,7 @@
     if (melhor) return perguntar(melhor);
 
     /* busca direta no catálogo */
-    var achados = SOMA.dados.buscar(texto).filter(function (e) { return e.disponivel; }).slice(0, 2);
+    var achados = CAT.buscar(texto).filter(function (e) { return e.disponivel; }).slice(0, 2);
     if (achados.length) { ctx.pendente = null; return { mensagens: [{ texto: 'Encontrei isto no catálogo:', cards: achados.map(function (e) { return e.id; }) }], opcoes: ['Quero outra sugestão'] }; }
 
     if (ctx.pendente && ++ctx.tentativas < 2) {
@@ -132,8 +133,15 @@
   /* resposta de um servidor futuro: só aceita ids que existem no catálogo */
   function validar(r) {
     if (!r || !Array.isArray(r.mensagens)) throw new Error('resposta inválida');
-    r.mensagens.forEach(function (m) { m.cards = (m.cards || []).filter(function (id) { return !!SOMA.dados.exp(id); }); });
-    r.opcoes = Array.isArray(r.opcoes) ? r.opcoes.slice(0, 6) : [];
+    r.mensagens = r.mensagens.slice(0, 6).map(function (m) {
+      m = m || {};
+      return { texto: typeof m.texto === 'string' ? m.texto.slice(0, 1200) : '',
+        cards: (Array.isArray(m.cards) ? m.cards : []).filter(function (id) { return !!CAT.exp(id); }).slice(0, 4),
+        /* só aceita atalhos para dentro do app ou telefone de apoio: nunca um endereço vindo de fora */
+        links: (Array.isArray(m.links) ? m.links : []).filter(function (l) { return l && typeof l.rotulo === 'string' && /^(#\/[a-z0-9\/-]*|tel:1[0-9]{2})$/.test(l.href || ''); }).slice(0, 3) };
+    });
+    r.opcoes = (Array.isArray(r.opcoes) ? r.opcoes : []).filter(function (o) { return typeof o === 'string'; }).slice(0, 6);
+    if (r.ir && !/^#\/[a-z0-9\/-]*$/.test(r.ir)) delete r.ir;
     return r;
   }
 
@@ -145,13 +153,8 @@
       ctx.historico.push({ de: 'pessoa', texto: texto });
       var cfg = SOMA.CONFIG.guia;
       if (cfg.modo === 'api' && cfg.endpoint && navigator.onLine) {
-        var ctrl = window.AbortController ? new AbortController() : null;
-        var limite = setTimeout(function () { if (ctrl) ctrl.abort(); }, cfg.tempoLimiteMs || 12000);
-        return fetch(cfg.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl && ctrl.signal,
-          body: JSON.stringify({ mensagem: texto, historico: ctx.historico.slice(-10) }) })
-          .then(function (r) { return r.json(); }).then(validar)
-          .catch(function () { return regras(texto); })
-          .finally(function () { clearTimeout(limite); });
+        return SOMA.servicos.pedir(cfg.endpoint, { corpo: { mensagem: texto, historico: ctx.historico.slice(-10) }, tempoMs: cfg.tempoLimiteMs || 12000, tentativas: 0 })
+          .then(validar).catch(function () { return regras(texto); });
       }
       return Promise.resolve(regras(texto));
     }

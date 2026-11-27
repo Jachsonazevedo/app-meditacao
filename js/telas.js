@@ -1,13 +1,14 @@
-/* SOMA - telas. Cada função devolve { html, aba, titulo, semNav }. O conteúdo vem do catálogo (dados/catalogo.js). */
+/* SOMA - telas. Cada função devolve { html, aba, titulo, semNav }.
+   As telas só desenham: os dados chegam pelos serviços (js/servicos.js) e os textos novos por SOMA.t (dados/textos.pt-BR.js). */
 (function () {
-  var C = SOMA.CATALOGO, D = SOMA.dados, E = SOMA.estado, M = SOMA.CONFIG.marca;
+  var SV = SOMA.servicos, D = SV.catalogo, R = SV.recomendacoes, M = SOMA.CONFIG.marca, tx = SOMA.t;
   var ic = function (n, t, r) { return SOMA.icone(n, { tamanho: t || 24, rotulo: r }); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var mmss = function (s) { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   var dur = function (s) { if (!s) return ''; var m = Math.max(1, Math.round(s / 60)); return m + ' min'; };
   var horas = function (s) { var m = Math.round((s || 0) / 60); if (m < 60) return m + ' min'; return Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
-  var formato = function (e) { return (C.formatos[e.formato] || {}).nome || ''; };
-  var S = function () { return E.get(); };
+  var formato = function (e) { return (D.formato(e.formato) || {}).nome || ''; };
+  var S = function () { return SV.retrato(); };   /* só para LER; alterações passam pelos serviços */
 
   /* ---------- marca ---------- */
   function simbolo(t) {
@@ -35,7 +36,7 @@
       SOMA.icone(icone || 'audio-lines', { tamanho: 48, traco: 1.6 }) + '</div>';
   }
   function capaExp(e, cls) { return e.capa ? '<img class="capa ' + (cls || '') + '" src="' + esc(e.capa) + '" alt="" loading="lazy">' : capa(D.corDe(e), e.icone, cls); }
-  function seloPrep() { return '<span class="selo selo-prep">' + ic('clock', 16) + 'Em preparação</span>'; }
+  function seloPrep() { return '<span class="selo selo-prep">' + ic('clock', 16) + tx('selo.emPreparacao') + '</span>'; }
   function meta(e) { return e.disponivel ? esc(formato(e)) + ' · ' + dur(e.duracao) : esc(formato(e)) + ' · ' + seloPrep(); }
   function item(e, o) {
     o = o || {};
@@ -46,8 +47,10 @@
       (e.disponivel ? '<button class="botao-icone item-play" data-acao="tocar" data-id="' + e.id + '"' + (o.fila ? ' data-fila="' + o.fila + '"' : '') + ' aria-label="Ouvir ' + esc(e.titulo) + '">' + ic('play', 24) + '</button>' : '') + '</li>';
   }
   function lista(itens, o) { return itens.length ? '<ul class="lista">' + itens.map(function (e) { return item(e, o); }).join('') + '</ul>' : ''; }
-  function vazio(icone, titulo, texto, botao) {
-    return '<div class="vazio">' + ic(icone, 32) + '<p class="vazio-tit">' + titulo + '</p><p>' + texto + '</p>' + (botao || '') + '</div>';
+  /* 'principal' = este aviso é a tela inteira: o título vira o título da página (h1) */
+  function vazio(icone, titulo, texto, botao, principal) {
+    var t = principal ? 'h1' : 'p';
+    return '<div class="vazio">' + ic(icone, 32) + '<' + t + ' class="vazio-tit">' + titulo + '</' + t + '><p>' + texto + '</p>' + (botao || '') + '</div>';
   }
   function barra(rotulo, titulo) {
     return '<div class="barra-topo"><button class="botao-voltar" data-acao="voltar">' + ic('arrow-left', 24) + '<span>Voltar</span></button>' +
@@ -55,32 +58,20 @@
   }
   function avatar(cls) {
     var p = S().perfil;
-    if (p.foto) return '<span class="avatar ' + (cls || '') + '"><img src="' + p.foto + '" alt=""></span>';
+    if (p.foto) return '<span class="avatar ' + (cls || '') + '"><img src="' + esc(p.foto) + '" alt=""></span>';
     if (p.nome) return '<span class="avatar ' + (cls || '') + '" aria-hidden="true">' + esc(p.nome.trim().charAt(0).toUpperCase()) + '</span>';
     return '<span class="avatar ' + (cls || '') + '">' + ic('user-round', 24) + '</span>';
   }
   function momento() {
-    var q = new URLSearchParams(location.search).get('hora'), h = q !== null ? +q : new Date().getHours();
-    if (h >= 5 && h < 12) return { id: 'manha', oi: 'Bom dia', rotulo: 'Para esta manhã' };
-    if (h >= 12 && h < 18) return { id: 'dia', oi: 'Boa tarde', rotulo: 'Para esta tarde' };
-    return { id: 'noite', oi: 'Boa noite', rotulo: 'Para esta noite' };
-  }
-  function escolhaDoDia(m) {
-    var cands = D.disponiveis().filter(function (e) { return e.momentos.indexOf(m) >= 0; });
-    if (!cands.length) cands = D.disponiveis();
-    var diaDoAno = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 864e5);
-    return cands[diaDoAno % cands.length];
+    var p = R.parteDoDia(), k = p === 'dia' ? 'tarde' : p;
+    return { id: p, oi: tx('saudacao.' + k), rotulo: tx('momento.' + k) };
   }
   /* jornadas sem capa própria usam a capa editorial padrão (só as disponíveis; as em preparação ficam com ícone) */
   function capaJornada(j, cls) {
-    var f = j.capa || (j.disponivel && C.capasPadrao && C.capasPadrao.jornada);
+    var f = j.capa || (j.disponivel && D.capasPadrao().jornada);
     return f ? '<img class="capa ' + cls + '" src="' + esc(f) + '" width="480" height="480" alt="" loading="lazy" decoding="async">' : capa(D.universo(j.categoria).cor, j.icone, cls);
   }
-  function progressoJornada(j) {
-    var p = E.progressoJornada(j.id), total = j.experiencias.length || j.planejadas || 0, feitas = p ? p.concluidas.length : 0;
-    var proxima = j.experiencias.filter(function (id) { return !p || p.concluidas.indexOf(id) < 0; })[0] || j.experiencias[0];
-    return { p: p, total: total, feitas: feitas, proxima: proxima, pct: total ? Math.round(feitas / total * 100) : 0 };
-  }
+  function progressoJornada(j) { return SV.jornadas.resumo(j); }
   function barraProgresso(pct, rotulo) {
     return '<div class="progresso" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(rotulo) + '"><i style="width:' + pct + '%"></i></div>';
   }
@@ -92,93 +83,87 @@
       (g.p ? barraProgresso(g.pct, g.feitas + ' de ' + g.total + ' concluídas') : '') + '</span>' + ic('chevron-right', 24) + '</a></li>';
   }
 
-  /* ===================================================== INÍCIO */
+  /* ===================================================== INÍCIO
+     Organizada em torno da pergunta "Como você está hoje?". Cada opção leva a conteúdos reais;
+     quando ainda não há áudio para uma opção, ela aparece marcada como "Em preparação". */
   function inicio() {
     var s = S(), m = momento(), nome = s.perfil.nome;
-    var hoje = escolhaDoDia(m.id), descanso = D.exp(hoje && hoje.id === 'ceu-estrelado' ? 'chuva-serena' : 'ceu-estrelado');
-    var jUlt = s.ultimaJornada && D.jornada(s.ultimaJornada), jSug = jUlt || D.jornada('primeiros-passos'), g = progressoJornada(jSug);
+    var hoje = R.experienciaDeHoje(m.id), descanso = R.descanso(hoje);
+    var jUlt = R.jornadaEmAndamento(), jSug = R.jornadaSugerida(), g = jSug && progressoJornada(jSug);
     var voz = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     var wpp = SOMA.CONFIG.whatsapp;
     var h = '';
-    /* 1. cabeçalho */
+    /* 1. cabeçalho com a pergunta */
     h += '<header class="topo-inicio"><div class="topo-linha">' + logo('logo-claro') +
-      '<a class="botao-avatar" href="#/espaco" aria-label="Meu Espaço">' + avatar() + '</a></div>' +
-      '<h1 class="saudacao">' + m.oi + (nome ? ', ' + esc(nome) : '') + '!</h1><p class="inspira">' + esc(M.slogan) + '</p></header>';
+      '<a class="botao-avatar" href="#/espaco" aria-label="' + tx('nav.espaco') + '">' + avatar() + '</a></div>' +
+      '<p class="saudacao-mini">' + m.oi + (nome ? ', ' + esc(nome) : '') + '!</p>' +
+      '<h1 class="saudacao" id="t-pergunta">' + tx('inicio.pergunta') + '</h1><p class="inspira">' + tx('inicio.complemento') + '</p></header>';
     h += '<div class="pagina">';
-    /* 2. meu guia */
-    h += '<section class="cartao guia-cartao" aria-labelledby="t-guia"><div class="guia-cab"><span class="guia-ic">' + ic('audio-lines', 28) + '</span>' +
-      '<div><h2 id="t-guia" class="t-cartao">Meu guia SOMA</h2><p class="texto2">O que você deseja desenvolver hoje?</p></div></div>' +
-      '<div class="linha-botoes"><a class="botao botao-primario botao-cresce" href="#/guia">' + ic('message-circle') + '<span>Conversar com meu guia</span></a>' +
-      (voz ? '<button class="botao-icone botao-borda" data-acao="guia-voz" aria-label="Falar com o guia">' + ic('mic') + '</button>' : '') + '</div></section>';
-    /* 3. experiência de hoje */
-    if (hoje) h += '<section aria-labelledby="t-hoje"><h2 id="t-hoje" class="t-secao">Minha experiência de hoje</h2>' +
+    /* 2. o que a pessoa quer melhorar */
+    h += '<section aria-label="' + tx('inicio.opcoes') + '"><ul class="grade-int">' + D.intencoes().map(function (i) {
+      var n = i.necessidade;
+      return '<li><a class="cartao int' + (i.disponiveis ? '' : ' int-prep') + '" href="#/necessidade/' + n.id + '" style="--cor:' + n.cor + '"><span class="nec-ic">' + ic(n.icone, 30) + '</span>' +
+        '<span class="int-txt"><span class="nec-tit">' + esc(i.frase) + '</span>' + (i.disponiveis ? '' : seloPrep()) + '</span></a></li>';
+    }).join('') + '</ul></section>';
+    /* 3. meu guia */
+    h += '<section class="cartao guia-cartao" aria-labelledby="t-guia"><div class="guia-cab"><span class="guia-ic">' + ic('message-circle-heart', 28) + '</span>' +
+      '<div><h2 id="t-guia" class="t-cartao">' + tx('inicio.guiaTitulo') + '</h2><p class="texto2">' + tx('inicio.guiaTexto') + '</p></div></div>' +
+      '<div class="linha-botoes"><a class="botao botao-primario botao-cresce" href="#/guia">' + ic('message-circle') + '<span>' + tx('inicio.guiaBotao') + '</span></a>' +
+      (voz ? '<button class="botao-icone botao-borda" data-acao="guia-voz" aria-label="' + tx('inicio.guiaVoz') + '">' + ic('mic') + '</button>' : '') + '</div></section>';
+    /* 4. experiência de hoje */
+    if (hoje) h += '<section aria-labelledby="t-hoje"><h2 id="t-hoje" class="t-secao">' + tx('inicio.hoje') + '</h2>' +
       '<article class="cartao destaque"><a class="destaque-capa" href="#/experiencia/' + hoje.id + '" tabindex="-1" aria-hidden="true">' + capaExp(hoje, 'capa-larga') + '</a>' +
       '<div class="destaque-corpo"><p class="meta">' + m.rotulo + ' · ' + esc(formato(hoje)) + ' · ' + dur(hoje.duracao) + '</p>' +
       '<h3 class="t-cartao"><a href="#/experiencia/' + hoje.id + '">' + esc(hoje.titulo) + '</a></h3><p class="desc">' + esc(hoje.descricao) + '</p>' +
-      '<button class="botao botao-primario" data-acao="tocar" data-id="' + hoje.id + '">' + ic('play') + '<span>Ouvir agora</span></button></div></article></section>';
+      '<button class="botao botao-primario" data-acao="tocar" data-id="' + hoje.id + '">' + ic('play') + '<span>' + tx('inicio.ouvirAgora') + '</span></button></div></article></section>';
+    /* 5. meu momento */
     h += secaoMomento(m.id);
-    /* 4. necessidades */
-    h += '<section aria-labelledby="t-precisa"><h2 id="t-precisa" class="t-secao">O que você precisa agora?</h2><ul class="grade-nec">' +
-      C.necessidades.map(function (n) {
-        return '<li><a class="cartao nec" href="#/necessidade/' + n.id + '" style="--cor:' + n.cor + '"><span class="nec-ic">' + ic(n.icone, 32) + '</span><span class="nec-tit">' + esc(n.nome) + '</span></a></li>';
-      }).join('') + '</ul></section>';
-    /* 5. jornada */
-    h += '<section aria-labelledby="t-jornada"><h2 id="t-jornada" class="t-secao">' + (jUlt ? 'Continue sua jornada' : 'Comece uma jornada') + '</h2>' +
+    /* 6. jornada */
+    if (jSug) h += '<section aria-labelledby="t-jornada"><h2 id="t-jornada" class="t-secao">' + tx(jUlt ? 'inicio.jornadaContinuar' : 'inicio.jornadaComecar') + '</h2>' +
       '<article class="cartao jornada-destaque">' + capaJornada(jSug, 'capa-mini') + '<div class="item-txt">' +
       '<h3 class="t-cartao"><a href="#/jornada/' + jSug.id + '">' + esc(jSug.nome) + '</a></h3>' +
       '<p class="meta">' + (g.p ? 'Etapa ' + Math.min(g.feitas + 1, g.total) + ' de ' + g.total : g.total + ' experiências, no seu ritmo') + '</p>' +
       barraProgresso(g.pct, g.feitas + ' de ' + g.total + ' concluídas') + '</div>' +
       '<button class="botao botao-secundario botao-cheio" data-acao="jornada-continuar" data-id="' + jSug.id + '">' + ic('play') + '<span>' + (g.p ? 'Continuar' : 'Começar jornada') + '</span></button></article></section>';
-    /* 6. descobertas */
-    h += '<section aria-labelledby="t-desc"><div class="secao-cab"><h2 id="t-desc" class="t-secao">Um universo de possibilidades para você descobrir</h2><a class="link-ver" href="#/explorar">Ver todos' + ic('chevron-right', 20) + '</a></div><ul class="grade-desc">' +
-      (C.destaques || []).map(function (d) {
-        return '<li><a class="cartao desc-cartao" href="' + d.link + '"><img class="foto-desc" src="' + esc(d.imagem) + '" width="640" height="360" alt="" loading="lazy" decoding="async"><span class="nec-tit">' + esc(d.titulo) + '</span></a></li>'; }).join('') + '</ul></section>';
-    /* 7. descanso */
+    /* 7. os quatro pilares, sempre com a explicação simples */
+    if (D.pilares().length) h += '<section aria-labelledby="t-pilares"><h2 id="t-pilares" class="t-secao">' + tx('inicio.pilaresTitulo') + '</h2><p class="texto2">' + tx('inicio.pilaresTexto') + '</p><ol class="pilares">' +
+      D.pilares().map(function (p, i) {
+        return '<li class="pilar"><span class="pilar-ic">' + ic(p.icone, 28) + '</span><span class="item-txt"><span class="item-tit"><span class="sr">' + (i + 1) + '. </span>' + esc(p.nome) + '</span><span class="pilar-exp">' + esc(p.explicacao) + '</span></span></li>';
+      }).join('') + '</ol></section>';
+    /* 8. universos */
+    h += '<section aria-labelledby="t-desc"><div class="secao-cab"><h2 id="t-desc" class="t-secao">' + tx('inicio.universosTitulo') + '</h2><a class="link-ver" href="#/explorar">' + tx('inicio.verTodos') + ic('chevron-right', 20) + '</a></div><ul class="grade-desc">' +
+      D.destaques().map(function (d) {
+        return '<li><a class="cartao desc-cartao" href="' + esc(d.link) + '"><img class="foto-desc" src="' + esc(d.imagem) + '" width="640" height="360" alt="" loading="lazy" decoding="async"><span class="nec-tit">' + esc(d.titulo) + '</span></a></li>'; }).join('') + '</ul></section>';
+    /* 9. descanso */
     if (descanso) h += '<section aria-labelledby="t-desc2" class="cartao descanso' + (m.id === 'noite' ? ' descanso-noite' : '') + '"><div class="descanso-cab">' + ic('moon', 28) +
-      '<h2 id="t-desc2" class="t-secao">Seu momento de descanso</h2></div>' +
+      '<h2 id="t-desc2" class="t-secao">' + tx('inicio.descanso') + '</h2></div>' +
       '<p class="descanso-tit"><a href="#/experiencia/' + descanso.id + '">' + esc(descanso.titulo) + '</a></p><p>' + esc(descanso.descricao) + '</p>' +
       '<div class="linha-botoes"><button class="botao botao-claro" data-acao="tocar" data-id="' + descanso.id + '">' + ic('play') + '<span>Ouvir · ' + dur(descanso.duracao) + '</span></button>' +
-      '<a class="botao botao-contorno-claro" href="#/sintonias">' + ic('audio-lines') + '<span>Misturar sons</span></a></div></section>';
-    /* 8. WhatsApp */
-    h += '<section class="cartao wpp" aria-labelledby="t-wpp">' + ic('message-circle', 32) + '<div><h2 id="t-wpp" class="t-cartao">Seu guia SOMA também no WhatsApp</h2>' +
-      (wpp.numero ? '<a class="botao botao-secundario" href="https://wa.me/' + encodeURIComponent(wpp.numero) + '?text=' + encodeURIComponent(wpp.mensagemInicial) + '" target="_blank" rel="noopener">Acessar pelo WhatsApp</a>'
-        : '<p class="texto2">Este canal ainda está em preparação.</p><span class="selo selo-prep">' + ic('clock', 16) + 'Em preparação</span>') + '</div></section>';
-    h += '<p class="rodape"><a href="#/espaco/ajuda">Ajuda, apoio e privacidade</a></p></div>';
-    return { html: h, aba: 'inicio', titulo: 'Início', classe: 'tela-inicio' };
+      '<a class="botao botao-contorno-claro" href="#/sintonias">' + ic('audio-lines') + '<span>' + tx('inicio.misturar') + '</span></a></div></section>';
+    /* 10. WhatsApp */
+    h += '<section class="cartao wpp" aria-labelledby="t-wpp">' + ic('message-circle', 32) + '<div><h2 id="t-wpp" class="t-cartao">' + tx('inicio.whatsapp') + '</h2>' +
+      (wpp.numero ? '<a class="botao botao-secundario" href="https://wa.me/' + encodeURIComponent(wpp.numero) + '?text=' + encodeURIComponent(wpp.mensagemInicial) + '" target="_blank" rel="noopener noreferrer">' + tx('inicio.whatsappAbrir') + '</a>'
+        : '<p class="texto2">' + tx('inicio.whatsappPrep') + '</p>' + seloPrep()) + '</div></section>';
+    h += '<p class="rodape"><a href="#/espaco/ajuda">' + tx('inicio.rodape') + '</a></p></div>';
+    return { html: h, aba: 'inicio', titulo: tx('nav.inicio'), classe: 'tela-inicio' };
   }
 
-  /* ===================================================== MEU MOMENTO SOMA
-     Sequência montada só com áudios reais, na ordem do momento do dia. Só oferece durações
-     que os áudios disponíveis conseguem preencher sem repetir. */
-  var ORDEM_MOMENTO = {
-    manha: ['floresta-ao-amanhecer', 'preludio-em-do-maior', 'soltar-os-ombros', 'cachoeira', 'tambor-do-coracao', 'oceano-ao-entardecer', 'chuva-serena', 'ceu-estrelado'],
-    dia: ['soltar-os-ombros', 'preludio-em-do-maior', 'tambor-do-coracao', 'cachoeira', 'oceano-ao-entardecer', 'floresta-ao-amanhecer', 'chuva-serena', 'ceu-estrelado'],
-    noite: ['oceano-ao-entardecer', 'chuva-serena', 'ceu-estrelado', 'tambor-do-coracao', 'soltar-os-ombros', 'preludio-em-do-maior', 'cachoeira', 'floresta-ao-amanhecer']
-  };
-  var DURACOES_MOMENTO = [5, 15, 30, 60];
-  function montarMomento(min, mom) {
-    var alvo = min * 60, itens = [], total = 0;
-    (ORDEM_MOMENTO[mom] || ORDEM_MOMENTO.dia).forEach(function (id) {
-      var e = D.exp(id); if (!e || !e.disponivel || !e.audio || !e.duracao || total >= alvo * 0.9) return;
-      itens.push(e); total += e.duracao;
-    });
-    return { itens: itens, total: total, suficiente: total >= alvo * 0.9 };
-  }
+  /* ===================================================== MEU MOMENTO
+     A sequência é montada pelo serviço de recomendações, só com áudios reais. */
   function tempoReal(s) { var m = Math.floor(s / 60), x = Math.round(s % 60); return m + ' min' + (x ? ' ' + x + ' s' : ''); }
   function secaoMomento(mom) {
-    var sel = (SOMA.ui.momento || {}).min || 0;
-    var ok = DURACOES_MOMENTO.filter(function (m) { return montarMomento(m, mom).suficiente; }), falta = DURACOES_MOMENTO.filter(function (m) { return ok.indexOf(m) < 0; });
+    var sel = (SOMA.ui.momento || {}).min || 0, d = R.duracoesMomento(mom), ok = d.disponiveis, falta = d.futuras;
     if (!ok.length) return '';
-    var h = '<section class="cartao momento" aria-labelledby="t-momento"><div class="momento-cab"><span class="guia-ic">' + ic('audio-lines', 28) + '</span><div><h2 id="t-momento" class="t-cartao">Meu momento SOMA</h2>' +
-      '<p class="texto2">Quanto tempo você tem agora? Montamos uma sequência com os áudios disponíveis.</p></div></div>' +
-      '<div class="chips" role="group" aria-label="Quanto tempo você tem">' + ok.map(function (m) { return '<button class="chip" data-acao="momento" data-valor="' + m + '" aria-pressed="' + (sel === m) + '">' + m + ' minutos</button>'; }).join('') + '</div>';
+    var h = '<section class="cartao momento" aria-labelledby="t-momento"><div class="momento-cab"><span class="guia-ic">' + ic('audio-lines', 28) + '</span><div><h2 id="t-momento" class="t-cartao">' + tx('inicio.momentoTitulo') + '</h2>' +
+      '<p class="texto2">' + tx('inicio.momentoTexto') + '</p></div></div>' +
+      '<div class="chips" role="group" aria-label="' + tx('inicio.momentoGrupo') + '">' + ok.map(function (m) { return '<button class="chip" data-acao="momento" data-valor="' + m + '" aria-pressed="' + (sel === m) + '">' + tx('inicio.momentoMinutos', { n: m }) + '</button>'; }).join('') + '</div>';
     if (sel && ok.indexOf(sel) >= 0) {
-      var r = montarMomento(sel, mom);
+      var r = R.montarMomento(sel, mom);
       h += '<ol class="momento-fila">' + r.itens.map(function (e) { return '<li><span class="item-tit">' + esc(e.titulo) + '</span><span class="item-meta">' + mmss(e.duracao) + '</span></li>'; }).join('') + '</ol>' +
-        '<p class="meta">Duração real: ' + tempoReal(r.total) + ' · ' + r.itens.length + ' áudios em sequência</p>' +
-        '<button class="botao botao-primario botao-cheio" data-acao="momento-ouvir" data-valor="' + sel + '">' + ic('play') + '<span>Ouvir meu momento</span></button>';
+        '<p class="meta">' + tx('inicio.momentoDuracao', { tempo: tempoReal(r.total), n: r.itens.length }) + '</p>' +
+        '<button class="botao botao-primario botao-cheio" data-acao="momento-ouvir" data-valor="' + sel + '">' + ic('play') + '<span>' + tx('inicio.momentoOuvir') + '</span></button>';
     }
-    if (falta.length) h += '<p class="nota">Opções de ' + falta.join(' e ') + ' minutos chegam com novos conteúdos.</p>';
+    if (falta.length) h += '<p class="nota">' + tx('inicio.momentoFuturo', { lista: falta.join(' e ') }) + '</p>';
     return h + '</section>';
   }
 
@@ -198,15 +183,23 @@
     if (q || b.dur) {
       var r = (q ? D.buscar(q) : D.ordenar(D.todas())).filter(function (e) { return passaDuracao(e, b.dur); });
       h += '<h2 class="t-secao" id="t-res">' + (r.length ? r.length + (r.length === 1 ? ' resultado' : ' resultados') : 'Nada encontrado') + '</h2>';
-      h += r.length ? lista(r) : '<p class="texto2">Tente outra palavra, como “calma”, “sono”, “história” ou “dinheiro”.</p>';
+      var pg = D.pagina(r, 12, b.paginas || 1);
+      h += r.length ? lista(pg.itens) + (pg.temMais ? '<button class="botao botao-secundario botao-cheio botao-mais" data-acao="mais-resultados">' + ic('plus') + '<span>Mostrar mais (' + (pg.total - pg.itens.length) + ')</span></button>' : '')
+        : '<p class="texto2">Tente outra palavra, como “calma”, “sono”, “história” ou “dinheiro”.</p>';
       return h;
     }
     h += '<section aria-labelledby="t-son"><a class="cartao sintonias-cartao" href="#/sintonias">' + capa('#34445D', 'audio-lines', 'capa-mini') +
       '<span class="item-txt"><span class="item-tit">Sintonias</span><span class="item-meta">Misture sons da natureza e ambientes sonoros</span></span>' + ic('chevron-right') + '</a></section>';
-    h += '<h2 class="t-secao" id="t-univ">Universos</h2><ul class="lista-univ">' + C.universos.map(function (u) {
+    var procuras = D.necessidades().map(function (n) { var l = D.daNecessidade(n.id); return { n: n, total: l.length, disp: l.filter(function (e) { return e.disponivel; }).length }; })
+      .filter(function (x) { return x.total > 0; }).sort(function (a, b) { return (b.disp ? 1 : 0) - (a.disp ? 1 : 0); });
+    h += '<h2 class="t-secao" id="t-proc">O que você procura</h2><ul class="lista-proc">' + procuras.map(function (x) {
+      return '<li><a class="cartao proc" href="#/necessidade/' + x.n.id + '" style="--cor:' + x.n.cor + '"><span class="nec-ic">' + ic(x.n.icone, 26) + '</span><span class="item-txt"><span class="item-tit">' + esc(x.n.nome) + '</span>' +
+        '<span class="item-meta">' + (x.disp ? x.disp + ' para ouvir agora' : tx('selo.emPreparacao')) + '</span></span>' + ic('chevron-right') + '</a></li>';
+    }).join('') + '</ul>';
+    h += '<h2 class="t-secao" id="t-univ">Por assunto</h2><ul class="lista-univ">' + D.universos().map(function (u) {
       var n = D.doUniverso(u.id), disp = n.filter(function (e) { return e.disponivel; }).length;
       return '<li><a class="cartao univ" href="#/universo/' + u.id + '">' + capa(u.cor, u.icone, 'capa-mini') + '<span class="item-txt"><span class="item-tit">' + esc(u.nome) + '</span>' +
-        '<span class="item-meta">' + esc(u.descricao) + '</span><span class="item-meta">' + (disp ? disp + (disp === 1 ? ' para ouvir agora' : ' para ouvir agora') : 'Conteúdos em preparação') + '</span></span>' + ic('chevron-right') + '</a></li>';
+        '<span class="item-meta">' + esc(u.descricao) + '</span><span class="item-meta">' + (disp ? disp + ' para ouvir agora' : 'Conteúdos em preparação') + '</span></span>' + ic('chevron-right') + '</a></li>';
     }).join('') + '</ul>';
     return h;
   }
@@ -236,7 +229,7 @@
     if (js.length) h += '<section aria-labelledby="t-jor"><h2 class="t-secao" id="t-jor">Jornadas</h2><ul class="lista-jornadas">' + js.map(cartaoJornada).join('') + '</ul></section>';
     h += '<section aria-labelledby="t-exp"><h2 class="t-secao" id="t-exp">Experiências</h2>';
     if (tipos.length > 1) h += '<div class="chips" role="group" aria-label="Filtrar por tipo">' + tipos.map(function (t) {
-      return '<button class="chip" data-acao="filtro-tipo" data-univ="' + id + '" data-valor="' + t + '" aria-pressed="' + (f.tipo === t) + '">' + esc(C.formatos[t].nome) + '</button>'; }).join('') + '</div>';
+      return '<button class="chip" data-acao="filtro-tipo" data-univ="' + id + '" data-valor="' + t + '" aria-pressed="' + (f.tipo === t) + '">' + esc(D.formato(t).nome) + '</button>'; }).join('') + '</div>';
     h += chipsDuracao(f.dur, 'filtro-dur-univ" data-univ="' + id) + '<div id="lista-univ" aria-live="polite">' + (function () {
       var l = listaFiltrada(base, f); return l.length ? lista(l) : '<p class="texto2">Nenhum conteúdo com esse filtro.</p>'; })() + '</div></section></div>';
     return { html: h, aba: 'explorar', titulo: u.nome };
@@ -251,14 +244,27 @@
       '<li class="item"><a class="item-link" href="#/respirar">' + capa('#48796C', 'wind', 'capa-mini') + '<span class="item-txt"><span class="item-tit">Respiração guiada</span><span class="item-meta">Ritmo suave, de 1 a 10 minutos</span></span></a></li>' +
       '<li class="item"><a class="item-link" href="#/sintonias">' + capa('#34445D', 'audio-lines', 'capa-mini') + '<span class="item-txt"><span class="item-tit">Sintonias</span><span class="item-meta">Misture sons para relaxar</span></span></a></li></ul></section>';
     if (prep.length) h += '<section aria-labelledby="t-prep"><h2 class="t-secao" id="t-prep">Em preparação</h2>' + lista(prep) + '</section>';
+    if (!disp.length) h += '<div class="cartao aviso-prep"><p><strong>Ainda não há áudio para este tema.</strong> Enquanto isso, o seu guia pode indicar algo que já está disponível.</p>' +
+      '<div class="linha-botoes"><a class="botao botao-primario" href="#/guia">' + ic('message-circle') + '<span>Conversar com meu guia</span></a><a class="botao botao-secundario" href="#/explorar">Ver o que já existe</a></div></div>';
     h += '</div>';
     return { html: h, aba: 'inicio', titulo: n.nome };
+  }
+  /* Área de conhecimento: a outra maneira de organizar o mesmo catálogo. */
+  function area(id) {
+    var a = D.area(id); if (!a) return naoEncontrado();
+    var l = D.daArea(id), disp = l.filter(function (e) { return e.disponivel; }), prep = l.filter(function (e) { return !e.disponivel; });
+    var h = barra() + '<div class="pagina"><p class="meta">Área de conhecimento</p><h1 class="t-titulo">' + esc(a.nome) + '</h1>' +
+      '<p class="texto-grande">' + (disp.length ? 'Conteúdos desta área que você já pode ouvir.' : 'Os conteúdos desta área estão em preparação.') + '</p>';
+    if (disp.length) h += '<section aria-labelledby="t-agora"><h2 class="t-secao" id="t-agora">Para ouvir agora</h2>' + lista(disp) + '</section>';
+    if (prep.length) h += '<section aria-labelledby="t-prep"><h2 class="t-secao" id="t-prep">Em preparação</h2>' + lista(prep) + '</section>';
+    if (!l.length) h += vazio('book-open', 'Nada por aqui ainda', 'Esta área vai receber conteúdos nas próximas versões.', '<a class="botao botao-secundario" href="#/explorar">Explorar</a>');
+    return { html: h + '</div>', aba: 'explorar', titulo: a.nome };
   }
 
   /* ===================================================== EXPERIÊNCIA */
   function experiencia(id) {
     var e = D.exp(id); if (!e) return naoEncontrado();
-    var u = D.universo(e.universo) || {}, pos = E.posicao(id), fav = E.favorito(id), seg = e.seguranca, avisos = [];
+    var u = D.universo(e.universo) || {}, pos = SV.historico.posicao(id), fav = SV.favoritos.tem(id), seg = e.seguranca, avisos = [];
     if (seg.ambienteTranquilo) avisos.push(['home', 'Ouça num lugar tranquilo']);
     if (seg.fones) avisos.push(['headphones', 'Melhor com fones de ouvido']);
     if (seg.olhosFechados) avisos.push(['eye', 'Pode ser ouvida de olhos fechados']);
@@ -277,14 +283,16 @@
       h += '<button class="botao botao-secundario botao-cheio" data-acao="favorito" data-id="' + id + '" aria-pressed="' + fav + '">' + SOMA.icone('heart', { tamanho: 24 }) + '<span>' + (fav ? 'Salvo nos favoritos' : 'Salvar nos favoritos') + '</span></button>' +
         '<div class="linha-botoes"><button class="botao botao-terciario" data-acao="add-lista" data-id="' + id + '">' + ic('list-plus') + '<span>Pôr numa lista</span></button>' +
         '<button class="botao botao-terciario" data-acao="compartilhar" data-id="' + id + '">' + ic('share-2') + '<span>Compartilhar</span></button></div>' +
-        ('caches' in window ? '<button class="botao botao-terciario botao-cheio" data-acao="baixar" data-id="' + id + '" id="botao-baixar">' + ic('download') + '<span>Baixar para ouvir sem internet</span></button>' : '') + '</div>';
+        (SV.audios.baixavel(e) ? '<button class="botao botao-terciario botao-cheio" data-acao="baixar" data-id="' + id + '" id="botao-baixar">' + ic('download') + '<span>Baixar para ouvir sem internet</span></button>' : '') + '</div>';
     } else {
       h += '<div class="cartao aviso-prep"><p><strong>Este conteúdo está em preparação.</strong> Ele aparece aqui para mostrar o que vem por aí, mas ainda não pode ser ouvido.</p>' +
         '<a class="botao botao-secundario" href="#/necessidade/' + (e.necessidades[0] || 'acalmar') + '">Ver o que já está disponível</a></div>';
     }
-    var cls = C.classificacoes[e.classificacao];
-    if (e.sobre || e.creditos || cls) h += '<details class="detalhe"><summary>' + ic('info') + '<span>Sobre esta experiência</span>' + ic('chevron-down', 20) + '</summary><div>' +
-      (e.sobre ? '<p>' + esc(e.sobre) + '</p>' : '') + (cls ? '<p><strong>Classificação:</strong> ' + esc(cls) + '</p>' : '') + (e.creditos ? '<p><strong>Créditos:</strong> ' + esc(e.creditos) + '</p>' : '') + '</div></details>';
+    var cls = D.classificacao(e.classificacao);
+    var ars = e.areas.map(function (a) { var x = D.area(a); return '<a href="#/area/' + x.id + '">' + esc(x.nome) + '</a>'; }).join(', ');
+    var pil = [e.pilar].concat(e.pilares).filter(Boolean).map(function (p) { var x = D.pilar(p); return esc(x.nome) + ' (' + esc(x.explicacao.replace(/\.$/, '').toLowerCase()) + ')'; }).join('; ');
+    if (e.sobre || e.creditos || cls || ars) h += '<details class="detalhe"><summary>' + ic('info') + '<span>Sobre esta experiência</span>' + ic('chevron-down', 20) + '</summary><div>' +
+      (e.sobre ? '<p>' + esc(e.sobre) + '</p>' : '') + (cls ? '<p><strong>Classificação:</strong> ' + esc(cls) + '</p>' : '') + (ars ? '<p><strong>Área de conhecimento:</strong> ' + ars + '</p>' : '') + (pil ? '<p><strong>Pilar:</strong> ' + pil + '</p>' : '') + (e.creditos ? '<p><strong>Créditos:</strong> ' + esc(e.creditos) + '</p>' : '') + '</div></details>';
     if (e.transcricao) h += '<details class="detalhe"><summary>' + ic('file-text') + '<span>Transcrição</span>' + ic('chevron-down', 20) + '</summary><div class="transcricao">' + esc(e.transcricao).replace(/\n/g, '<br>') + '</div></details>';
     if (e.referencias.length) h += '<details class="detalhe"><summary>' + ic('book-open') + '<span>Referências</span>' + ic('chevron-down', 20) + '</summary><div><ul>' + e.referencias.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul></div></details>';
     h += '</div></div>';
@@ -389,7 +397,7 @@
   function espacoSecao(sec) {
     var s = S(), h = barra(), t = '';
     if (sec === 'jornadas') {
-      var minhas = C.jornadas.filter(function (j) { return s.jornadas[j.id]; }), outras = C.jornadas.filter(function (j) { return !s.jornadas[j.id]; });
+      var minhas = D.jornadas().filter(function (j) { return s.jornadas[j.id]; }), outras = D.jornadas().filter(function (j) { return !s.jornadas[j.id]; });
       t = 'Minhas jornadas';
       h += '<div class="pagina"><h1 class="t-titulo">' + t + '</h1>' + (minhas.length ? '<ul class="lista-jornadas">' + minhas.map(cartaoJornada).join('') + '</ul>' : '<p class="texto2">Você ainda não começou nenhuma jornada.</p>') +
         (outras.length ? '<h2 class="t-secao">Todas as jornadas</h2><ul class="lista-jornadas">' + outras.map(cartaoJornada).join('') + '</ul>' : '') + '</div>';
@@ -423,7 +431,7 @@
     } else if (sec === 'acessibilidade') {
       t = 'Acessibilidade';
       h += '<div class="pagina"><h1 class="t-titulo">' + t + '</h1>' +
-        '<section class="cartao bloco-form"><fieldset><legend class="t-cartao">Tamanho do texto</legend>' + radio('fonte', 100, s.prefs.fonte, 'Normal') + radio('fonte', 115, s.prefs.fonte, '<span style="font-size:1.15em">Grande</span>') + radio('fonte', 130, s.prefs.fonte, '<span style="font-size:1.3em">Extragrande</span>') +
+        '<section class="cartao bloco-form"><fieldset><legend class="t-cartao">Tamanho do texto</legend>' + radio('fonte', 100, s.prefs.fonte, 'Normal') + radio('fonte', 115, s.prefs.fonte, '<span class="amostra-115">Grande</span>') + radio('fonte', 130, s.prefs.fonte, '<span class="amostra-130">Extragrande</span>') + radio('fonte', 150, s.prefs.fonte, '<span class="amostra-150">Máximo</span>') +
         '</fieldset><p class="texto2">O SOMA também respeita o tamanho de letra e o zoom do seu celular.</p></section>' +
         '<section class="cartao bloco-form"><fieldset><legend class="t-cartao">Modo de cores</legend>' + radio('tema', 'claro', s.prefs.tema, 'Claro') + radio('tema', 'escuro', s.prefs.tema, 'Noturno') + radio('tema', 'sistema', s.prefs.tema, 'Igual ao do celular') + '</fieldset></section>' +
         '<section class="cartao bloco-form"><h2 class="t-cartao">Movimento</h2><p class="texto2">Se o seu celular estiver com “reduzir movimento” ligado, o SOMA desliga as animações, inclusive a da respiração.</p></section></div>';
@@ -435,11 +443,12 @@
         '<section class="cartao bloco-form apoio"><h2 class="t-cartao">Precisa de apoio?</h2><p>O SOMA é uma ferramenta de conhecimento e bem-estar. Não faz diagnóstico nem substitui o cuidado de um profissional. Se você faz algum tratamento, continue normalmente.</p>' +
         SOMA.CONFIG.apoio.map(function (a) { return '<a class="botao botao-secundario botao-cheio" href="tel:' + a.telefone + '">' + ic('phone') + '<span>' + esc(a.nome) + ' · ' + esc(a.telefone) + ' — ' + esc(a.descricao) + '</span></a>'; }).join('') + '</section>' +
         '<section class="cartao bloco-form"><h2 class="t-cartao">Seus dados</h2><ul class="passos"><li>Nome, preferências, favoritos, histórico e progresso ficam guardados só neste aparelho. Não há conta online.</li>' +
-        '<li>A conversa com o guia não é guardada.</li><li>Se você usar o microfone no guia, o reconhecimento de voz é feito pelo serviço do seu navegador.</li><li>O SOMA não usa chaves de acesso nem coleta dados para publicidade.</li></ul>' +
+        '<li>A conversa com o guia não é guardada.</li><li>Se você usar o microfone no guia, o reconhecimento de voz é feito pelo serviço do seu navegador.</li><li>O SOMA não coleta dados para publicidade e não envia os seus dados para nenhum servidor.</li><li>Você pode ver tudo o que está guardado e apagar quando quiser.</li></ul>' +
+        '<button class="botao botao-secundario botao-cheio" data-acao="exportar-dados">' + ic('download') + '<span>Baixar uma cópia dos meus dados</span></button>' +
         '<button class="botao botao-perigo botao-cheio" data-acao="limpar-dados">' + ic('trash-2') + '<span>Limpar meus dados deste dispositivo</span></button></section>' +
         '<section class="cartao bloco-form"><h2 class="t-cartao">Instalar no celular</h2><p class="texto2">No Android (Chrome): menu ⋮ e “Instalar app” ou “Adicionar à tela inicial”. No iPhone (Safari): botão Compartilhar e “Adicionar à Tela de Início”.</p>' +
         '<button class="botao botao-secundario" data-acao="instalar" hidden id="botao-instalar">' + ic('download') + '<span>Instalar agora</span></button></section>' +
-        '<section class="cartao bloco-form"><h2 class="t-cartao">Sobre</h2><p class="texto2">' + esc(M.nomeExibicao) + ' · versão ' + esc(SOMA.CONFIG.versao) + '. ' + esc(M.conceito) + '</p><p class="texto2"><a href="CREDITOS.md" target="_blank" rel="noopener">Créditos e licenças</a></p></section></div>';
+        '<section class="cartao bloco-form"><h2 class="t-cartao">Sobre</h2><p class="texto2">' + esc(M.nomeExibicao) + ' · versão ' + esc(SOMA.CONFIG.versao) + '. ' + esc(M.conceito) + '</p><p class="texto2"><a href="CREDITOS.md" target="_blank" rel="noopener noreferrer">Créditos e licenças</a></p></section></div>';
     } else return naoEncontrado();
     return { html: h, aba: 'espaco', titulo: t };
   }
@@ -499,13 +508,6 @@
   }
 
   /* ===================================================== BOAS-VINDAS */
-  function primeiraRecomendacao() {
-    var o = S().perfil.objetivos, tem = function (k) { return o.indexOf(k) >= 0; };
-    if (tem('dormir')) return D.exp('chuva-serena');
-    if (tem('equilibrio') || tem('mente') || !o.length) return D.exp(SOMA.CONFIG.demonstracao);
-    if (tem('aprender')) return D.exp('preludio-em-do-maior');
-    return D.exp('floresta-ao-amanhecer');
-  }
   /* imagem principal da entrada: foto em assets/images (quando existir) ou a ilustração do SOMA */
   function imagemEntrada() {
     var img = SOMA.CONFIG.imagemBoasVindas;
@@ -540,7 +542,7 @@
           beneficios.map(function (b) { return '<li><span class="ben-ic">' + ic(b[0], 26) + '</span><span>' + b[1] + '</span></li>'; }).join('') +
           '</ul><p class="entrada-complemento">Experiências sonoras que unem ciência, filosofia, espiritualidade, autoconhecimento e desenvolvimento pessoal.</p></section>' +
         '<section class="entrada-secao" aria-labelledby="bv-demo"><h2 class="entrada-h2" id="bv-demo">Experimente o SOMA antes de começar.</h2>' +
-          (demoOk ? '<article class="cartao demo"><div class="demo-capa">' + (C.capasPadrao && C.capasPadrao.audio && !demo.capa ? '<img class="capa capa-demo" src="' + C.capasPadrao.audio + '" width="480" height="480" alt="" loading="lazy" decoding="async">' : capaExp(demo, 'capa-mini capa-demo')) + '</div><div class="item-txt"><p class="meta">' + esc(formato(demo)) + ' · ' + mmss(demo.duracao).replace(/^0/, '') + ' min</p>' +
+          (demoOk ? '<article class="cartao demo"><div class="demo-capa">' + (D.capasPadrao().audio && !demo.capa ? '<img class="capa capa-demo" src="' + esc(D.capasPadrao().audio) + '" width="480" height="480" alt="" loading="lazy" decoding="async">' : capaExp(demo, 'capa-mini capa-demo')) + '</div><div class="item-txt"><p class="meta">' + esc(formato(demo)) + ' · ' + mmss(demo.duracao).replace(/^0/, '') + ' min</p>' +
             '<h3 class="t-cartao">' + esc(demo.titulo) + '</h3><p class="texto2">' + esc(demo.descricao) + '</p></div>' +
             '<button class="botao botao-primario botao-cheio" data-acao="tocar" data-id="' + demo.id + '" data-desde="0">' + ic('play') + '<span>Ouvir agora, sem cadastro</span></button></article>'
             : '<div class="cartao aviso-prep"><p><strong>Em produção.</strong> A experiência de demonstração está sendo preparada.</p></div>') + '</section>' +
@@ -560,7 +562,7 @@
       h = '<div class="boas-vindas bv-passo">' + barra() + '<h1 class="t-titulo">O que você deseja desenvolver neste momento da sua vida?</h1><p class="texto-grande">Escolha quantas opções quiser.</p>' + botoesObjetivos() +
         '<div class="pilha-botoes"><a class="botao botao-primario botao-conversao" href="#/boas-vindas/primeira">Ver minha primeira experiência</a><a class="botao botao-terciario botao-cheio" href="#/boas-vindas/primeira" data-acao="decidir-depois">Decidir depois</a></div></div>';
     } else {
-      var e = primeiraRecomendacao();
+      var e = R.primeira();
       h = '<div class="boas-vindas bv-passo">' + barra() + '<h1 class="t-titulo">' + (p.nome ? esc(p.nome) + ', preparei uma experiência para você começar.' : 'Preparei uma experiência para você começar.') + '</h1>' +
         '<article class="cartao destaque destaque-bv">' + capaExp(e, 'capa-larga') + '<div class="destaque-corpo"><p class="meta">' + esc(formato(e)) + ' · ' + dur(e.duracao) + '</p><h2 class="t-cartao">' + esc(e.titulo) + '</h2><p class="desc">' + esc(e.descricao) + '</p></div></article>' +
         '<button class="botao botao-primario botao-conversao" data-acao="primeira" data-id="' + e.id + '">' + ic('play') + '<span>Ouvir agora</span></button>' +
@@ -571,12 +573,12 @@
   }
 
   function naoEncontrado() {
-    return { html: barra() + '<div class="pagina">' + vazio('compass', 'Página não encontrada', 'Este endereço não existe ou mudou de lugar.', '<a class="botao botao-primario" href="#/inicio">Ir para o início</a>') + '</div>', aba: null, titulo: 'Não encontrado' };
+    return { html: barra() + '<div class="pagina">' + vazio('compass', tx('erro.paginaTitulo'), tx('erro.paginaTexto'), '<a class="botao botao-primario" href="#/inicio">' + tx('erro.paginaBotao') + '</a>', true) + '</div>', aba: null, titulo: tx('erro.paginaTitulo') };
   }
 
   SOMA.ui = SOMA.ui || {};
   SOMA.ui.util = { esc: esc, mmss: mmss, dur: dur, capaExp: capaExp, capa: capa, simbolo: simbolo, logo: logo, avatar: avatar, mensagemHtml: mensagemHtml, resultadosExplorar: resultadosExplorar,
-    lista: lista, listaFiltrada: listaFiltrada, RESP: RESP, montarMomento: montarMomento, momento: momento, OBJETIVOS: OBJETIVOS, progressoJornada: progressoJornada };
-  SOMA.telas = { inicio: inicio, explorar: explorar, universo: universo, necessidade: necessidade, experiencia: experiencia, jornada: jornada, guia: guia,
+    lista: lista, listaFiltrada: listaFiltrada, RESP: RESP, momento: momento, OBJETIVOS: OBJETIVOS, progressoJornada: progressoJornada, vazio: vazio, barra: barra };
+  SOMA.telas = { inicio: inicio, explorar: explorar, universo: universo, necessidade: necessidade, area: area, experiencia: experiencia, jornada: jornada, guia: guia,
     espaco: espaco, lista: listaUsuario, sintonias: sintonias, respirar: respirar, boasVindas: boasVindas, naoEncontrado: naoEncontrado };
 })();

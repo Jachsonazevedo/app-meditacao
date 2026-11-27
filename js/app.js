@@ -1,12 +1,13 @@
-/* SOMA - controle do app: rotas (#/...), navegação, player, mini player, folhas, ações e preferências. */
+/* SOMA - controle do app: rotas (#/...), navegação, player, mini player, folhas, ações e preferências.
+   Lê e altera dados só pelos serviços (js/servicos.js). */
 (function () {
-  var D = SOMA.dados, E = SOMA.estado, U = SOMA.ui.util, P = SOMA.player, T = SOMA.telas, esc = U.esc;
+  var SV = SOMA.servicos, D = SV.catalogo, U = SOMA.ui.util, P = SOMA.player, T = SOMA.telas, esc = U.esc, tx = SOMA.t;
   var ic = function (n, t, r) { return SOMA.icone(n, { tamanho: t || 24, rotulo: r }); };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var conteudo = $('#conteudo'), nav = $('#navegacao'), mini = $('#mini'), playerEl = $('#player'), folhaEl = $('#folha'), avisoEl = $('#aviso');
 
   var INICIAL = 'Olá! Estou aqui para ajudar você a descobrir novos conhecimentos e encontrar experiências para o seu momento de vida. O que você gostaria de desenvolver hoje?';
-  SOMA.ui.busca = { q: '', dur: '' };
+  SOMA.ui.busca = { q: '', dur: '', paginas: 1 };
   SOMA.ui.filtroUniverso = {};
   SOMA.ui.conversa = { mensagens: [{ de: 'guia', texto: INICIAL }], opcoes: SOMA.guia.SUGESTOES.slice() };
   SOMA.ui.mix = { sel: {}, sons: {} };
@@ -28,17 +29,17 @@
   /* ---------------- preferências: tamanho do texto e modo de cores ---------------- */
   var mqEscuro = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   function aplicarPrefs() {
-    var p = E.get().prefs, html = document.documentElement;
+    var p = SV.preferencias.obter(), html = document.documentElement;
     html.style.fontSize = p.fonte + '%'; html.setAttribute('data-fonte', p.fonte);
     var tema = p.tema === 'sistema' ? (mqEscuro && mqEscuro.matches ? 'escuro' : 'claro') : p.tema;
     html.setAttribute('data-tema', tema);
-    var m = $('meta[name=theme-color]'); if (m) m.setAttribute('content', tema === 'escuro' ? '#14251F' : '#183F35');
+    var m = $('meta[name=theme-color]'); if (m) m.setAttribute('content', tema === 'escuro' ? '#101F28' : '#132F29');
     try { localStorage.setItem('soma.aparencia', JSON.stringify({ fonte: p.fonte, tema: tema })); } catch (e) {}
   }
   if (mqEscuro && mqEscuro.addEventListener) mqEscuro.addEventListener('change', aplicarPrefs);
 
   /* ---------------- navegação inferior (ou lateral, no computador) ---------------- */
-  var ABAS = [['inicio', 'Início', 'house', '#/inicio'], ['explorar', 'Explorar', 'compass', '#/explorar'], ['guia', 'Meu Guia', 'headphones', '#/guia'], ['espaco', 'Meu Espaço', 'user-round', '#/espaco']];
+  var ABAS = [['inicio', tx('nav.inicio'), 'house', '#/inicio'], ['explorar', tx('nav.explorar'), 'compass', '#/explorar'], ['guia', tx('nav.guia'), 'headphones', '#/guia'], ['espaco', tx('nav.espaco'), 'user-round', '#/espaco']];
   function pintarNav(aba) {
     nav.innerHTML = '<div class="nav-logo">' + U.logo() + '</div><ul>' + ABAS.map(function (a) {
       return '<li><a class="aba" href="' + a[3] + '"' + (aba === a[0] ? ' aria-current="page"' : '') + '>' + ic(a[2], 26) + '<span>' + a[1] + '</span></a></li>';
@@ -46,11 +47,13 @@
   }
 
   /* ---------------- rotas ---------------- */
-  function rota(h) { var x = (h || location.hash).replace(/^#\/?/, '').split('?')[0].split('/'); return { nome: x[0] || 'inicio', p: x.slice(1).map(decodeURIComponent) }; }
+  /* o endereço vem de fora (link, digitação): partes malformadas viram texto vazio, e só passam letras, números e hífens */
+  function parte(t) { try { t = decodeURIComponent(t); } catch (e) { t = ''; } return /^[A-Za-z0-9_-]{1,80}$/.test(t) ? t : ''; }
+  function rota(h) { var x = (h || location.hash).replace(/^#\/?/, '').split('?')[0].split('/'); return { nome: parte(x[0] || 'inicio') || 'nao-encontrado', p: x.slice(1, 4).map(parte) }; }
   var pilha = [], rolagens = {}, ultimaTela = '#/inicio', primeiraVez = true;
   var TELAS = {
     inicio: function () { return T.inicio(); }, explorar: function () { return T.explorar(); },
-    universo: function (p) { return T.universo(p[0]); }, necessidade: function (p) { return T.necessidade(p[0]); },
+    universo: function (p) { return T.universo(p[0]); }, necessidade: function (p) { return T.necessidade(p[0]); }, area: function (p) { return T.area(p[0]); },
     experiencia: function (p) { return T.experiencia(p[0]); }, jornada: function (p) { return T.jornada(p[0]); },
     guia: function () { return T.guia(); }, espaco: function (p) { return T.espaco(p[0]); }, lista: function (p) { return T.lista(p[0]); },
     sintonias: function () { return T.sintonias(); }, respirar: function () { return T.respirar(); }, 'boas-vindas': function (p) { return T.boasVindas(p[0]); }
@@ -58,7 +61,13 @@
 
   function pintarTela(opcoes) {
     opcoes = opcoes || {};
-    var r = rota(ultimaTela), t = (TELAS[r.nome] || T.naoEncontrado)(r.p);
+    var r = rota(ultimaTela), t;
+    try { t = (Object.prototype.hasOwnProperty.call(TELAS, r.nome) ? TELAS[r.nome] : T.naoEncontrado)(r.p); }
+    catch (e) {
+      /* uma tela com problema não pode derrubar o app: registra o fato técnico e mostra uma saída simples */
+      SV.eventos.registrar('erro-tela', { tela: r.nome, mensagem: String(e && e.message).slice(0, 160) }); if (window.console) console.error(e);
+      t = { html: U.barra() + '<div class="pagina">' + U.vazio('circle-help', tx('erro.telaTitulo'), tx('erro.telaTexto'), '<a class="botao botao-primario" href="#/inicio">' + tx('erro.paginaBotao') + '</a>', true) + '</div>', aba: null, titulo: tx('erro.telaTitulo') };
+    }
     if (t.aba) SOMA.ui.abaAtual = t.aba;
     conteudo.innerHTML = t.html;
     conteudo.className = t.classe || '';
@@ -77,7 +86,7 @@
   function repintar() { rolagens[ultimaTela] = window.scrollY; pintarTela({ manterRolagem: true }); window.scrollTo(0, rolagens[ultimaTela]); }
 
   function aoMudarRota() {
-    var h = location.hash || '#/inicio', r = rota(h), s = E.get();
+    var h = location.hash || '#/inicio', r = rota(h), s = SV.retrato();
     var voltando = pilha.length > 1 && pilha[pilha.length - 2] === h;
     if (voltando) pilha.pop(); else if (pilha[pilha.length - 1] !== h) pilha.push(h);
 
@@ -96,7 +105,7 @@
   }
   function voltar() {
     if (pilha.length > 1) history.back();
-    else { var r = rota(ultimaTela); location.hash = r.nome === 'experiencia' || r.nome === 'universo' || r.nome === 'sintonias' ? '#/explorar' : r.nome === 'lista' ? '#/espaco/listas' : '#/inicio'; }
+    else { var r = rota(ultimaTela); location.hash = r.nome === 'experiencia' || r.nome === 'universo' || r.nome === 'sintonias' || r.nome === 'area' ? '#/explorar' : r.nome === 'lista' ? '#/espaco/listas' : '#/inicio'; }
   }
 
   /* ações depois de desenhar cada tela */
@@ -113,7 +122,7 @@
   var ultimoExp = null, arrastando = false;
   function textoTempo(s) { s = Math.floor(s || 0); var m = Math.floor(s / 60), x = s % 60; return (m ? m + (m === 1 ? ' minuto' : ' minutos') : '') + (m && x ? ' e ' : '') + (x || !m ? x + ' segundos' : ''); }
   function montarPlayer(e) {
-    var u = D.universo(e.universo) || {}, fav = E.favorito(e.id);
+    var u = D.universo(e.universo) || {}, fav = SV.favoritos.tem(e.id);
     playerEl.innerHTML = '<div class="player-int"><header class="player-cab"><button class="botao-icone" data-acao="p-minimizar" aria-label="Minimizar o player">' + ic('chevron-down', 28) + '</button>' +
       '<span class="player-cat">' + esc(u.nome || '') + '</span><span class="esp48"></span></header>' +
       '<div class="player-capa">' + U.capaExp(e, 'capa-player') + '</div>' +
@@ -183,7 +192,7 @@
   }
   P.ouvir(atualizar);
   SOMA.aoConcluir = function (e) {
-    var noJornada = Object.keys(E.get().jornadas).some(function (j) { var jj = D.jornada(j); return jj && jj.experiencias.indexOf(e.id) >= 0; });
+    var noJornada = SV.jornadas.contemExperiencia(e.id);
     if (noJornada) SOMA.avisar('Etapa concluída: ' + e.titulo + '.');
     var r = rota(ultimaTela); if (!playerEl.open && (r.nome === 'jornada' || r.nome === 'inicio')) repintar();
   };
@@ -191,16 +200,16 @@
   /* tocar: pergunta se continua de onde parou */
   function filaIds(ref, id) {
     if (!ref) return [];
-    var l = ref === 'favoritos' ? E.get().favoritos : ref.indexOf('lista:') === 0 ? ((E.get().listas.filter(function (x) { return x.id === ref.slice(6); })[0] || {}).itens || []) : [];
+    var l = ref === 'favoritos' ? SV.favoritos.lista() : ref.indexOf('lista:') === 0 ? ((SV.listas.obter(ref.slice(6)) || {}).itens || []) : [];
     var i = l.indexOf(id); return i < 0 ? [] : l.slice(i + 1);
   }
   function tocar(id, desde, ref) {
     var e = D.exp(id);
-    if (!e || !e.disponivel) { SOMA.avisar('Este conteúdo ainda está em preparação.'); return; }
+    if (!e || !e.disponivel) { SOMA.avisar(tx('conteudo.emPreparacao')); return; }
     var st = P.estado();
     if (st.exp && st.exp.id === id && desde == null) { if (!st.tocando) P.tocar(); abrirPlayerRota(); return; }
     if (desde == null) {
-      var pos = E.posicao(id);
+      var pos = SV.historico.posicao(id);
       if (pos > 10) {
         folha('Continuar de onde parou?', '<p class="texto-grande">' + esc(e.titulo) + '</p><div class="pilha-botoes">' +
           '<button class="botao botao-primario botao-cheio" data-acao="tocar" data-id="' + id + '" data-desde="' + pos + '"' + (ref ? ' data-fila="' + ref + '"' : '') + '>' + ic('play') + '<span>Continuar de onde parei (' + U.mmss(pos) + ')</span></button>' +
@@ -298,20 +307,21 @@
   /* ---------------- baixar para ouvir sem internet ---------------- */
   var CACHE_DL = 'soma-downloads';
   function atualizarBotaoBaixar(id) {
-    var b = $('#botao-baixar'), e = D.exp(id); if (!b || !e || !e.audio || !('caches' in window)) return;
-    caches.open(CACHE_DL).then(function (c) { return c.match(e.audio); }).then(function (r) {
+    var b = $('#botao-baixar'), e = D.exp(id); if (!b || !e || !SV.audios.baixavel(e)) return;
+    caches.open(CACHE_DL).then(function (c) { return c.match(SV.audios.endereco(e)); }).then(function (r) {
       b.dataset.baixado = r ? '1' : '';
       b.innerHTML = r ? ic('circle-check') + '<span>Disponível sem internet · remover</span>' : ic('download') + '<span>Baixar para ouvir sem internet</span>';
     });
   }
   function baixar(id, b) {
-    var e = D.exp(id); if (!e || !e.audio) return;
+    var e = D.exp(id); if (!e || !SV.audios.baixavel(e)) return;
+    var arquivo = SV.audios.endereco(e);
     if (b.dataset.baixado) {
-      caches.open(CACHE_DL).then(function (c) { return c.delete(e.audio); }).then(function () { SOMA.avisar('Áudio removido deste aparelho.'); atualizarBotaoBaixar(id); });
+      caches.open(CACHE_DL).then(function (c) { return c.delete(arquivo); }).then(function () { SOMA.avisar('Áudio removido deste aparelho.'); atualizarBotaoBaixar(id); });
       return;
     }
     b.disabled = true; b.innerHTML = '<span class="girando" aria-hidden="true"></span><span>Baixando…</span>';
-    caches.open(CACHE_DL).then(function (c) { return c.add(e.audio); })
+    caches.open(CACHE_DL).then(function (c) { return c.add(arquivo); })
       .then(function () { SOMA.avisar('Pronto. Este áudio agora toca sem internet.'); })
       .catch(function () { SOMA.avisar('Não foi possível baixar agora. Verifique a conexão.'); })
       .then(function () { b.disabled = false; atualizarBotaoBaixar(id); });
@@ -325,7 +335,7 @@
   }
   var trava = $('#trava');
   function mostrarTrava() {
-    var p = E.get().perfil;
+    var p = SV.usuario.perfil();
     trava.innerHTML = '<div class="trava-int">' + U.logo() + '<h1 class="t-titulo">' + (p.nome ? 'Olá, ' + esc(p.nome) : 'Olá') + '</h1><p class="texto-grande">Digite os seus 4 números.</p>' +
       '<form data-form="trava" action="#"><label for="campo-trava" class="sr">Seus 4 números</label><input id="campo-trava" class="campo-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">' +
       '<p class="erro" id="erro-trava" role="alert"></p><button class="botao botao-primario botao-cheio botao-grande" type="submit">Entrar</button></form>' +
@@ -346,12 +356,11 @@
     r.onload = function () {
       var im = new Image();
       im.onload = function () { var c = document.createElement('canvas'), n = 240, l = Math.min(im.width, im.height); c.width = c.height = n;
-        c.getContext('2d').drawImage(im, (im.width - l) / 2, (im.height - l) / 2, l, l, 0, 0, n, n); E.get().perfil.foto = c.toDataURL('image/jpeg', .82); E.gravar(); repintar(); SOMA.avisar('Foto atualizada.'); };
+        c.getContext('2d').drawImage(im, (im.width - l) / 2, (im.height - l) / 2, l, l, 0, 0, n, n); SV.usuario.definirFoto(c.toDataURL('image/jpeg', .82)); repintar(); SOMA.avisar('Foto atualizada.'); };
       im.onerror = function () { SOMA.avisar('Não consegui abrir esta imagem.'); }; im.src = r.result;
     };
     r.readAsDataURL(f);
   });
-  function novoId() { return 'l' + Date.now().toString(36) + Math.floor(Math.random() * 1000); }
   function formNome(form, rotulo, valor, botao) {
     return '<form data-form="' + form + '" action="#"><label for="campo-folha" class="rotulo">' + rotulo + '</label><input id="campo-folha" class="campo-grande" type="text" maxlength="40" value="' + esc(valor || '') + '">' +
       '<p class="erro" id="erro-folha" role="alert"></p><button class="botao botao-primario botao-cheio" type="submit">' + botao + '</button></form>';
@@ -359,12 +368,12 @@
 
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-acao]'); if (!b) return;
-    var d = b.dataset, s = E.get();
+    var d = b.dataset, s = SV.retrato();   /* 's' é só leitura */
     switch (d.acao) {
       case 'voltar': voltar(); break;
       case 'tocar': ev.preventDefault(); tocar(d.id, d.desde != null && d.desde !== '' ? +d.desde : null, d.fila); break;
       case 'favorito': {
-        var on = E.alternarFavorito(d.id); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Salvo nos favoritos' : 'Salvar nos favoritos';
+        var on = SV.favoritos.alternar(d.id); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Salvo nos favoritos' : 'Salvar nos favoritos';
         SOMA.avisar(on ? 'Salvo nos favoritos.' : 'Removido dos favoritos.'); break;
       }
       case 'add-lista': {
@@ -376,14 +385,14 @@
         break;
       }
       case 'lista-alternar': {
-        var l = s.listas.filter(function (x) { return x.id === d.lista; })[0], i = l.itens.indexOf(d.id);
-        if (i >= 0) l.itens.splice(i, 1); else l.itens.push(d.id); E.gravar(); fecharFolha();
-        SOMA.avisar(i >= 0 ? 'Tirado de ' + l.nome + '.' : 'Colocado em ' + l.nome + '.'); break;
+        var l = SV.listas.obter(d.lista); if (!l) break;
+        var entrou = SV.listas.alternarItem(d.lista, d.id); fecharFolha();
+        SOMA.avisar(entrou ? 'Colocado em ' + l.nome + '.' : 'Tirado de ' + l.nome + '.'); break;
       }
       case 'compartilhar': {
         var ex = D.exp(d.id), url = SOMA.CONFIG.enderecoPublico + '#/experiencia/' + ex.id, txt = ex.titulo + ' · ' + SOMA.CONFIG.marca.nomeExibicao;
         if (navigator.share) { navigator.share({ title: txt, text: ex.descricao, url: url }).catch(function () {}); break; }
-        folha('Compartilhar', '<div class="pilha-botoes"><a class="botao botao-primario botao-cheio" href="https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url) + '" target="_blank" rel="noopener">' + ic('message-circle') + '<span>Enviar pelo WhatsApp</span></a>' +
+        folha('Compartilhar', '<div class="pilha-botoes"><a class="botao botao-primario botao-cheio" href="https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url) + '" target="_blank" rel="noopener noreferrer">' + ic('message-circle') + '<span>Enviar pelo WhatsApp</span></a>' +
           '<button class="botao botao-secundario botao-cheio" data-acao="copiar" data-valor="' + esc(url) + '">' + ic('copy') + '<span>Copiar o link</span></button></div>');
         break;
       }
@@ -392,16 +401,23 @@
         break;
       case 'baixar': baixar(d.id, b); break;
       case 'jornada-continuar': {
-        var j = D.jornada(d.id), g = U.progressoJornada(j); E.iniciarJornada(j.id);
+        var j = D.jornada(d.id); if (!j) break;
+        var g = U.progressoJornada(j); SV.jornadas.iniciar(j.id);
         var resto = j.experiencias.filter(function (x) { return !g.p || g.p.concluidas.indexOf(x) < 0; });
         var prox = resto[0] || j.experiencias[0], e2 = D.exp(prox);
-        P.carregar(e2, { tocar: true, desde: E.posicao(prox) || 0, fila: resto.slice(1) }); abrirPlayerRota(); break;
+        P.carregar(e2, { tocar: true, desde: SV.historico.posicao(prox) || 0, fila: resto.slice(1) }); abrirPlayerRota(); break;
       }
-      case 'etapa-feita': E.iniciarJornada(d.jornada); E.concluir(d.id); SOMA.avisar('Etapa marcada como concluída.'); repintar(); break;
+      case 'etapa-feita': SV.jornadas.iniciar(d.jornada); SV.historico.concluir(d.id); SOMA.avisar('Etapa marcada como concluída.'); repintar(); break;
       case 'filtro-dur': {
-        var bb = SOMA.ui.busca; bb.dur = bb.dur === d.valor ? '' : d.valor;
+        var bb = SOMA.ui.busca; bb.dur = bb.dur === d.valor ? '' : d.valor; bb.paginas = 1;
         document.querySelectorAll('[data-acao="filtro-dur"]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.valor === bb.dur); });
         $('#resultados').innerHTML = U.resultadosExplorar(); break;
+      }
+      case 'mais-resultados': {
+        SOMA.ui.busca.paginas = (SOMA.ui.busca.paginas || 1) + 1; var antes = document.querySelectorAll('#resultados .item').length;
+        $('#resultados').innerHTML = U.resultadosExplorar();
+        var novo = document.querySelectorAll('#resultados .item-link')[antes]; if (novo) novo.focus();
+        break;
       }
       case 'filtro-tipo': case 'filtro-dur-univ': {
         var f = SOMA.ui.filtroUniverso[d.univ], campo = d.acao === 'filtro-tipo' ? 'tipo' : 'dur';
@@ -413,56 +429,66 @@
       case 'guia-ouvir': ouvirVoz(); break;
       /* boas-vindas */
       case 'objetivo': {
-        var o = s.perfil.objetivos, k = o.indexOf(d.valor);
-        if (k >= 0) o.splice(k, 1); else o.push(d.valor); E.gravar(); b.setAttribute('aria-pressed', k < 0); break;
+        b.setAttribute('aria-pressed', SV.usuario.alternarObjetivo(d.valor)); break;
       }
       case 'ja-tenho':
         folha('Já tenho acesso', '<p class="texto-grande">Nesta versão, o seu acesso fica guardado no próprio aparelho. Se você já usou o SOMA neste celular e neste navegador, ele abre direto.</p>' +
           '<p class="texto2">Se usou em outro aparelho, ainda não dá para trazer os seus dados para cá. Isso vai ser possível quando chegar o acesso pelo número de telefone.</p>' +
           '<a class="botao botao-primario botao-cheio" href="#/boas-vindas/nome" data-acao="fechar-folha">Começar mesmo assim</a>');
         break;
-      case 'visitante': s.perfil.visitante = true; E.gravar(); location.hash = '#/boas-vindas/primeira'; break;
-      case 'concluir-bv': s.perfil.boasVindas = true; E.gravarAgora(); break;
+      case 'visitante': SV.usuario.definirVisitante(true); location.hash = '#/boas-vindas/primeira'; break;
+      case 'concluir-bv': SV.usuario.concluirBoasVindas(); break;
       case 'momento': SOMA.ui.momento.min = SOMA.ui.momento.min === +d.valor ? 0 : +d.valor; repintar(); break;
       case 'momento-ouvir': {
-        var mm2 = U.montarMomento(+d.valor, U.momento().id).itens;
+        var mm2 = SV.recomendacoes.montarMomento(+d.valor, U.momento().id).itens;
         if (mm2.length) { P.carregar(mm2[0], { tocar: true, desde: 0, fila: mm2.slice(1).map(function (e) { return e.id; }), emFila: true }); abrirPlayerRota(); }
         break;
       }
-      case 'decidir-depois': s.perfil.objetivos = []; E.gravar(); break;
-      case 'primeira': s.perfil.boasVindas = true; E.gravarAgora(); location.replace('#/inicio'); setTimeout(function () { tocar(d.id, 0); }, 50); break;
+      case 'decidir-depois': SV.usuario.limparObjetivos(); break;
+      case 'primeira': SV.usuario.concluirBoasVindas(); location.replace('#/inicio'); setTimeout(function () { tocar(d.id, 0); }, 50); break;
       /* meu espaço */
-      case 'limpar-historico': s.historico = []; E.gravar(); repintar(); SOMA.avisar('Histórico limpo.'); break;
+      case 'limpar-historico': SV.historico.limpar(); repintar(); SOMA.avisar('Histórico limpo.'); break;
       case 'nova-lista': folha('Criar uma lista', formNome('lista-nova', 'Nome da lista', '', 'Criar')); break;
-      case 'renomear-lista': folha('Mudar o nome', formNome('lista-renomear:' + d.id, 'Novo nome', (s.listas.filter(function (x) { return x.id === d.id; })[0] || {}).nome, 'Guardar')); break;
+      case 'renomear-lista': folha('Mudar o nome', formNome('lista-renomear:' + d.id, 'Novo nome', (SV.listas.obter(d.id) || {}).nome, 'Guardar')); break;
       case 'apagar-lista':
         folha('Apagar esta lista?', '<p class="texto-grande">As experiências continuam no SOMA. Só a sua lista é apagada.</p><button class="botao botao-perigo botao-cheio" data-acao="apagar-lista-sim" data-id="' + d.id + '">Apagar a lista</button>'); break;
-      case 'apagar-lista-sim': s.listas = s.listas.filter(function (x) { return x.id !== d.id; }); E.gravar(); fecharFolha(); location.hash = '#/espaco/listas'; break;
-      case 'tirar-da-lista': { var li = s.listas.filter(function (x) { return x.id === d.lista; })[0]; li.itens = li.itens.filter(function (x) { return x !== d.id; }); E.gravar(); repintar(); break; }
+      case 'apagar-lista-sim': SV.listas.apagar(d.id); fecharFolha(); location.hash = '#/espaco/listas'; break;
+      case 'tirar-da-lista': SV.listas.tirarItem(d.lista, d.id); repintar(); break;
       case 'tocar-lista': {
-        var lt = s.listas.filter(function (x) { return x.id === d.id; })[0], disp = lt.itens.filter(function (x) { var e3 = D.exp(x); return e3 && e3.disponivel; });
+        var lt = SV.listas.obter(d.id); if (!lt) break;
+        var disp = lt.itens.filter(function (x) { var e3 = D.exp(x); return e3 && e3.disponivel; });
         if (disp.length) { P.carregar(D.exp(disp[0]), { tocar: true, desde: 0, fila: disp.slice(1) }); abrirPlayerRota(); }
         break;
       }
       case 'foto': lerFoto(); break;
-      case 'tirar-foto': s.perfil.foto = ''; E.gravar(); repintar(); break;
+      case 'tirar-foto': SV.usuario.definirFoto(''); repintar(); break;
       case 'pin-criar':
         folha('Proteção com 4 números', '<p class="texto2">Escolha 4 números fáceis de lembrar. Eles só valem neste aparelho.</p><form data-form="pin" action="#">' +
           '<label class="rotulo" for="pin1">Seus 4 números</label><input id="pin1" class="campo-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">' +
           '<label class="rotulo" for="pin2">Repita os 4 números</label><input id="pin2" class="campo-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">' +
           '<p class="erro" id="erro-pin" role="alert"></p><button class="botao botao-primario botao-cheio" type="submit">Criar a proteção</button></form>');
         break;
-      case 'pin-tirar': s.perfil.pin = ''; E.gravar(); repintar(); SOMA.avisar('Proteção retirada.'); break;
+      case 'pin-tirar': SV.usuario.definirProtecao(''); repintar(); SOMA.avisar('Proteção retirada.'); break;
       case 'esqueci-pin':
         folha('Esqueceu os números?', '<p class="texto-grande">Você pode tirar a proteção. Seu nome, favoritos e progresso continuam guardados neste aparelho.</p><button class="botao botao-primario botao-cheio" data-acao="pin-zerar">Tirar a proteção e entrar</button>'); break;
-      case 'pin-zerar': s.perfil.pin = ''; E.gravarAgora(); fecharFolha(); soltarTrava(); break;
+      case 'pin-zerar': SV.usuario.definirProtecao(''); fecharFolha(); soltarTrava(); break;
       case 'limpar-dados':
         folha('Limpar seus dados?', '<p class="texto-grande">Isto apaga deste aparelho o seu nome, favoritos, listas, histórico, progresso e os áudios baixados. Não dá para desfazer.</p><button class="botao botao-perigo botao-cheio" data-acao="limpar-dados-sim">Apagar tudo deste aparelho</button>'); break;
       case 'limpar-dados-sim':
-        P.fechar(); pararMix(); E.limparTudo();
+        P.fechar(); pararMix(); SV.usuario.apagarTudo();
         try { localStorage.removeItem('soma.aparencia'); } catch (e) {}
         (('caches' in window) ? caches.delete(CACHE_DL) : Promise.resolve()).then(function () { location.replace(location.pathname + '#/boas-vindas'); location.reload(); });
         break;
+      case 'exportar-dados': {
+        /* a pessoa leva uma cópia de tudo o que o SOMA guarda sobre ela (o arquivo é criado no próprio aparelho) */
+        try {
+          var arq = new Blob([JSON.stringify(SV.usuario.exportar(), null, 2)], { type: 'application/json' }), end = URL.createObjectURL(arq), a = document.createElement('a');
+          a.href = end; a.download = 'soma-meus-dados.json'; document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(end); }, 4000);
+          SOMA.avisar('Cópia criada: soma-meus-dados.json.');
+        } catch (e) { SOMA.avisar('Não foi possível criar a cópia neste navegador.'); }
+        break;
+      }
       case 'instalar': if (convite) { convite.prompt(); convite = null; b.hidden = true; } break;
       /* sintonias */
       case 'amb': {
@@ -473,8 +499,8 @@
       }
       case 'amb-parar': pararMix(); repintar(); break;
       case 'amb-guardar': folha('Guardar esta mistura', formNome('mix-nome', 'Nome da mistura', '', 'Guardar')); break;
-      case 'mix-tocar': { var mm = s.misturas[+d.i]; pararMix(); P.pausar(); Object.keys(mm.sons).forEach(function (k) { tocarAmbiente(k, mm.sons[k]); }); repintar(); break; }
-      case 'mix-apagar': s.misturas.splice(+d.i, 1); E.gravar(); repintar(); break;
+      case 'mix-tocar': { var mm = s.misturas[+d.i]; if (!mm) break; pararMix(); P.pausar(); Object.keys(mm.sons).forEach(function (k) { tocarAmbiente(k, mm.sons[k]); }); repintar(); break; }
+      case 'mix-apagar': SV.misturas.apagar(+d.i); repintar(); break;
       /* respiração */
       case 'resp-tipo': SOMA.ui.resp.tipo = d.valor; repintar(); break;
       case 'resp-min': SOMA.ui.resp.min = +d.valor; if (SOMA.ui.resp.on) SOMA.ui.resp.total = SOMA.ui.resp.min * 60; repintar(); break;
@@ -490,7 +516,7 @@
       case 'p-minimizar': minimizar(); break;
       case 'p-fechar': P.fechar(); break;
       case 'p-favorito': {
-        var id = P.estado().exp.id, on2 = E.alternarFavorito(id); b.setAttribute('aria-pressed', on2); b.querySelector('span').textContent = on2 ? 'Favorito' : 'Favoritar';
+        var id = P.estado().exp.id, on2 = SV.favoritos.alternar(id); b.setAttribute('aria-pressed', on2); b.querySelector('span').textContent = on2 ? 'Favorito' : 'Favoritar';
         SOMA.avisar(on2 ? 'Salvo nos favoritos.' : 'Removido dos favoritos.'); break;
       }
       case 'p-velocidade': {
@@ -522,16 +548,16 @@
   document.addEventListener('submit', function (ev) {
     var f = ev.target, tipo = f.dataset.form; if (!tipo) return;
     ev.preventDefault();
-    var s = E.get(), campo = f.querySelector('input'), val = campo ? campo.value.trim() : '';
+    var campo = f.querySelector('input'), val = campo ? campo.value.trim() : '';
     if (tipo === 'busca') { campo.blur(); return; }
     if (tipo === 'guia') { enviarGuia(val); campo.value = ''; return; }
     if (tipo === 'bv-nome') {
-      s.perfil.nome = val ? val.split(/\s+/)[0] : ''; s.perfil.visitante = !val; E.gravar(); location.hash = '#/boas-vindas/objetivos'; return;
+      SV.usuario.definirNome(val); SV.usuario.definirVisitante(!val); location.hash = '#/boas-vindas/objetivos'; return;
     }
-    if (tipo === 'nome') { s.perfil.nome = val.split(/\s+/)[0] || ''; E.gravar(); SOMA.avisar('Nome guardado.'); repintar(); return; }
+    if (tipo === 'nome') { SV.usuario.definirNome(val); SOMA.avisar('Nome guardado.'); repintar(); return; }
     if (tipo === 'trava') {
       resumo(val).then(function (h) {
-        if (h === s.perfil.pin) soltarTrava(); else { $('#erro-trava').textContent = 'Números diferentes. Tente de novo.'; campo.value = ''; campo.focus(); }
+        if (h === SV.usuario.protecao()) soltarTrava(); else { $('#erro-trava').textContent = 'Números diferentes. Tente de novo.'; campo.value = ''; campo.focus(); }
       });
       return;
     }
@@ -539,43 +565,44 @@
       var a = $('#pin1').value, b = $('#pin2').value;
       if (!/^\d{4}$/.test(a)) { $('#erro-pin').textContent = 'Use exatamente 4 números.'; return; }
       if (a !== b) { $('#erro-pin').textContent = 'Os números não são iguais. Tente de novo.'; return; }
-      resumo(a).then(function (h) { s.perfil.pin = h; E.gravar(); fecharFolha(); repintar(); SOMA.avisar('Proteção criada.'); });
+      resumo(a).then(function (h) { SV.usuario.definirProtecao(h); fecharFolha(); repintar(); SOMA.avisar('Proteção criada.'); });
       return;
     }
     if (!val) { var er = $('#erro-folha'); if (er) er.textContent = 'Escreva um nome.'; return; }
     if (tipo === 'lista-nova' || tipo.indexOf('lista-nova:') === 0) {
-      var nova = { id: novoId(), nome: val, itens: [] }, alvo = tipo.split(':')[1]; if (alvo) nova.itens.push(alvo);
-      s.listas.push(nova); E.gravar(); fecharFolha();
+      var alvo = tipo.split(':')[1], nova = SV.listas.criar(val, alvo && D.exp(alvo) ? alvo : null); fecharFolha();
       if (alvo) SOMA.avisar('Lista criada: ' + val + '.'); else location.hash = '#/lista/' + nova.id;
       return;
     }
-    if (tipo.indexOf('lista-renomear:') === 0) { var l = s.listas.filter(function (x) { return x.id === tipo.split(':')[1]; })[0]; l.nome = val; E.gravar(); fecharFolha(); repintar(); return; }
-    if (tipo === 'mix-nome') { var sons = {}; Object.keys(SOMA.ui.mix.sel).forEach(function (k) { sons[k] = SOMA.ui.mix.sel[k]; }); s.misturas.push({ nome: val, sons: sons }); E.gravar(); fecharFolha(); repintar(); SOMA.avisar('Mistura guardada.'); }
+    if (tipo.indexOf('lista-renomear:') === 0) { SV.listas.renomear(tipo.split(':')[1], val); fecharFolha(); repintar(); return; }
+    if (tipo === 'mix-nome') { var sons = {}; Object.keys(SOMA.ui.mix.sel).forEach(function (k) { sons[k] = SOMA.ui.mix.sel[k]; }); SV.misturas.guardar(val, sons); fecharFolha(); repintar(); SOMA.avisar('Mistura guardada.'); }
   });
 
   /* ---------------- campos ---------------- */
   var tBusca;
   document.addEventListener('input', function (ev) {
     var t = ev.target;
-    if (t.id === 'campo-busca') { SOMA.ui.busca.q = t.value; clearTimeout(tBusca); tBusca = setTimeout(function () { var r = $('#resultados'); if (r) r.innerHTML = U.resultadosExplorar(); }, 150); }
+    if (t.id === 'campo-busca') { SOMA.ui.busca.q = t.value; SOMA.ui.busca.paginas = 1; clearTimeout(tBusca); tBusca = setTimeout(function () { var r = $('#resultados'); if (r) r.innerHTML = U.resultadosExplorar(); }, 150); }
     if (t.dataset.vol) { var m = SOMA.ui.mix, v = t.value / 100; m.sel[t.dataset.vol] = v; if (m.sons[t.dataset.vol]) m.sons[t.dataset.vol].vol(v); }
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target; if (!t.dataset.pref) return;
-    var p = E.get().prefs; p[t.dataset.pref] = t.dataset.pref === 'fonte' ? +t.value : t.value; E.gravar(); aplicarPrefs();
+    SV.preferencias.definir(t.dataset.pref, t.value); aplicarPrefs();
     SOMA.avisar(t.dataset.pref === 'fonte' ? 'Tamanho do texto alterado.' : 'Modo de cores alterado.');
   });
 
   /* ---------------- conexão ---------------- */
-  window.addEventListener('offline', function () { SOMA.avisar('Você está sem internet. Só tocam os áudios baixados neste aparelho.'); });
-  window.addEventListener('online', function () { SOMA.avisar('A conexão voltou.'); });
+  window.addEventListener('offline', function () { SOMA.avisar(tx('conexao.caiu')); });
+  window.addEventListener('online', function () { SOMA.avisar(tx('conexao.voltou')); });
 
   /* ---------------- início ---------------- */
+  var pular = $('.pular');   /* "Pular para o conteúdo": leva o foco sem mexer no endereço */
+  if (pular) pular.addEventListener('click', function (ev) { ev.preventDefault(); conteudo.focus(); });
   aplicarPrefs();
   window.addEventListener('hashchange', aoMudarRota);
   if (!location.hash) history.replaceState(null, '', '#/inicio');
   aoMudarRota();
-  if (E.get().perfil.pin) mostrarTrava();
+  if (SV.usuario.protecao()) mostrarTrava();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     var jaControlado = !!navigator.serviceWorker.controller;   /* só avisa de atualização se já havia uma versão antes */

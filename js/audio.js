@@ -8,6 +8,7 @@
   var atual = null, fila = [], emFila = false, ouvintes = [], carregando = false, erro = '', vel = 1, repetir = false;
   var ultimoT = null, escutado = 0, concluidoAgora = false, pendenteEstat = 0, ultimaGravacao = 0;
   var timer = { modo: null, fim: 0 }, desvanecendo = false;
+  var SV = SOMA.servicos, T = SOMA.t, pedido = 0, novasTentativas = 0, MAX_TENTATIVAS = 2;
 
   function duracao() { return (isFinite(el.duration) && el.duration > 0) ? el.duration : ((atual && atual.duracao) || 0); }
   function restante() {
@@ -25,17 +26,16 @@
     requestAnimationFrame(function () { agendado = false; var s = estado(); ouvintes.forEach(function (f) { try { f(s); } catch (e) { console.error(e); } }); });
   }
   function msgErro() {
-    if (!navigator.onLine) return 'Você está sem internet. Sem conexão, só tocam os áudios baixados neste aparelho.';
-    return 'Não foi possível carregar este áudio. Verifique a conexão e tente de novo.';
+    return T(navigator.onLine === false ? 'audio.semInternet' : 'audio.falha');
   }
-  function guardarPosicao() { if (atual) SOMA.estado.guardarPosicao(atual.id, el.currentTime || 0, duracao()); }
-  function fecharEstat() { if (pendenteEstat > 0) { SOMA.estado.somarEscuta(Math.round(pendenteEstat)); pendenteEstat = 0; } }
+  function guardarPosicao() { if (atual) SV.historico.guardarPosicao(atual.id, el.currentTime || 0, duracao()); }
+  function fecharEstat() { if (pendenteEstat > 0) { SV.historico.somarEscuta(Math.round(pendenteEstat)); pendenteEstat = 0; } }
 
   /* ---------- Media Session: controles na tela bloqueada, no fone e no carro ---------- */
   var ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
   function metadados() {
     if (!ms || !atual || !window.MediaMetadata) return;
-    var u = SOMA.dados.universo(atual.universo);
+    var u = SV.catalogo.universo(atual.universo);
     ms.metadata = new MediaMetadata({
       title: atual.titulo, artist: atual.narrador || SOMA.CONFIG.marca.nomeExibicao, album: u ? u.nome : '',
       artwork: [{ src: 'icones/icone-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' }]
@@ -57,14 +57,26 @@
   }
 
   /* ---------- eventos do elemento de áudio ---------- */
-  el.addEventListener('playing', function () { carregando = false; erro = ''; if (ms) ms.playbackState = 'playing'; avisa(); });
+  el.addEventListener('playing', function () { carregando = false; erro = ''; novasTentativas = 0; if (ms) ms.playbackState = 'playing'; avisa(); });
   el.addEventListener('play', function () { if (SOMA.pararOutrosSons) SOMA.pararOutrosSons('player'); avisa(); });
   el.addEventListener('waiting', function () { carregando = true; avisa(); });
   el.addEventListener('canplay', function () { carregando = false; avisa(); });
   el.addEventListener('pause', function () { if (ms) ms.playbackState = 'paused'; guardarPosicao(); fecharEstat(); avisa(); });
   el.addEventListener('loadedmetadata', function () { posicaoMidia(); avisa(); });
   el.addEventListener('ratechange', posicaoMidia);
-  el.addEventListener('error', function () { if (!atual || !el.getAttribute('src')) return; carregando = false; erro = msgErro(); avisa(); });
+  /* Falha ao carregar ou no meio da reprodução: tenta de novo sozinho, até duas vezes, do ponto onde parou.
+     Depois disso mostra a mensagem, e o botão de reproduzir serve para tentar outra vez. */
+  el.addEventListener('error', function () {
+    if (!atual || !el.getAttribute('src')) return;
+    var onde = el.currentTime || 0, exp = atual, n = pedido;
+    SV.audios.registrarFalha(exp, 'elemento:' + ((el.error && el.error.code) || 0));
+    if (novasTentativas < MAX_TENTATIVAS && navigator.onLine !== false) {
+      novasTentativas++; carregando = true; avisa();
+      setTimeout(function () { if (n === pedido && atual === exp) abrirFonte(exp, onde, true); }, 1200 * novasTentativas);
+      return;
+    }
+    carregando = false; erro = msgErro(); precisaRecarregar = true; avisa();
+  });
   el.addEventListener('timeupdate', function () {
     var t = el.currentTime;
     if (ultimoT !== null && !el.paused) {
@@ -72,7 +84,7 @@
       if (d > 0 && d < 1.6 * Math.max(1, vel)) {            /* escuta real (pulos não contam) */
         escutado += d; pendenteEstat += d;
         var dur = duracao();
-        if (!concluidoAgora && dur && escutado >= dur * 0.9) { concluidoAgora = true; SOMA.estado.concluir(atual.id); if (SOMA.aoConcluir) SOMA.aoConcluir(atual); }
+        if (!concluidoAgora && dur && escutado >= dur * 0.9) { concluidoAgora = true; SV.historico.concluir(atual.id); if (SOMA.aoConcluir) SOMA.aoConcluir(atual); }
       }
     }
     ultimoT = t;
@@ -82,11 +94,11 @@
   el.addEventListener('seeking', function () { ultimoT = null; });
   el.addEventListener('ended', function () {
     var id = atual && atual.id;
-    if (id) SOMA.estado.guardarPosicao(id, 0, 0);
+    if (id) SV.historico.guardarPosicao(id, 0, 0);
     fecharEstat();
     if (timer.modo === 'fim') { timer = { modo: null, fim: 0 }; el.loop = repetir; avisa(); return; }
     var prox = null;
-    while (fila.length && !prox) { var e = SOMA.dados.exp(fila.shift()); if (e && e.disponivel && e.audio) prox = e; }
+    while (fila.length && !prox) { var e = SV.catalogo.exp(fila.shift()); if (e && e.disponivel && e.audio) prox = e; }
     if (prox) { P.carregar(prox, { tocar: true, fila: fila, emFila: true }); return; }
     avisa();
   });
@@ -100,10 +112,28 @@
       desvanecendo = true; var v0 = el.volume, passos = 30, i = 0;
       var f = setInterval(function () {
         i++; el.volume = Math.max(0, v0 * (1 - i / passos));
-        if (i >= passos) { clearInterval(f); el.pause(); el.volume = v0; desvanecendo = false; timer = { modo: null, fim: 0 }; if (SOMA.avisar) SOMA.avisar('O temporizador terminou. Bom descanso.'); avisa(); }
+        if (i >= passos) { clearInterval(f); el.pause(); el.volume = v0; desvanecendo = false; timer = { modo: null, fim: 0 }; if (SOMA.avisar) SOMA.avisar(T('audio.temporizadorFim')); avisa(); }
       }, 200);
     } else if (r > 0) avisa();
   }, 1000);
+
+  /* Pede o endereço do áudio ao serviço (local, CDN ou endereço temporário) e só então carrega. */
+  var precisaRecarregar = false;
+  function abrirFonte(exp, desde, tocarDepois) {
+    var n = ++pedido; carregando = true; erro = ''; precisaRecarregar = false; avisa();
+    SV.audios.resolver(exp).then(function (r) {
+      if (n !== pedido || atual !== exp) return;
+      el.preload = tocarDepois ? 'auto' : 'metadata';        /* sem tocar, busca só as informações da faixa */
+      el.src = r.url; el.playbackRate = vel; el.defaultPlaybackRate = vel;
+      if (desde > 0) el.addEventListener('loadedmetadata', function () { try { el.currentTime = desde; } catch (e) {} }, { once: true });
+      if (tocarDepois) P.tocar(); else { carregando = false; avisa(); }
+    }, function (e) {
+      if (n !== pedido || atual !== exp) return;
+      SV.audios.registrarFalha(exp, 'endereco:' + ((e && e.tipo) || 'erro'));
+      carregando = false; precisaRecarregar = true;
+      erro = e && e.tipo === 'indisponivel' ? T('audio.indisponivel') : msgErro(); avisa();
+    });
+  }
 
   var P = SOMA.player = {
     VELOCIDADES: VELOCIDADES,
@@ -112,31 +142,29 @@
     /* opts: { tocar, desde, fila } */
     carregar: function (exp, opts) {
       opts = opts || {};
-      if (!exp || !exp.audio || !exp.disponivel) { if (SOMA.avisar) SOMA.avisar('Este conteúdo ainda está em preparação.'); return; }
+      if (!exp || !exp.audio || !exp.disponivel) { if (SOMA.avisar) SOMA.avisar(T('conteudo.emPreparacao')); return; }
       fila = (opts.fila || []).slice();
       emFila = fila.length > 0 || !!opts.emFila;     /* numa sequência, cada faixa toca uma vez para a fila poder andar */
-      if (atual && atual.id === exp.id && el.getAttribute('src')) {
+      if (atual && atual.id === exp.id && el.getAttribute('src') && !precisaRecarregar) {
         if (opts.desde != null) P.irPara(opts.desde);
         if (opts.tocar !== false) P.tocar();
         return;
       }
       guardarPosicao(); fecharEstat();
-      atual = exp; erro = ''; ultimoT = null; escutado = 0; concluidoAgora = false;
+      atual = exp; erro = ''; ultimoT = null; escutado = 0; concluidoAgora = false; novasTentativas = 0;
       repetir = !!exp.repetir && !emFila; el.loop = repetir && timer.modo !== 'fim';
-      el.preload = 'auto'; el.src = exp.audio; el.playbackRate = vel; el.defaultPlaybackRate = vel;
-      var desde = opts.desde || 0;
-      if (desde > 0) el.addEventListener('loadedmetadata', function () { try { el.currentTime = desde; } catch (e) {} }, { once: true });
-      SOMA.estado.registrarInicio(exp.id);
+      SV.historico.registrarInicio(exp.id);
       metadados();
-      if (opts.tocar !== false) P.tocar(); else avisa();
+      abrirFonte(exp, opts.desde || 0, opts.tocar !== false);
     },
     tocar: function () {
       if (!atual) return;
+      if (precisaRecarregar) { novasTentativas = 0; abrirFonte(atual, SV.historico.posicao(atual.id), true); return; }
       carregando = true; erro = ''; avisa();
       var p = el.play();
       if (p && p.catch) p.catch(function (e) {
         carregando = false;
-        if (e && e.name === 'NotAllowedError') erro = 'Toque no botão de reproduzir para começar.';
+        if (e && e.name === 'NotAllowedError') erro = T('audio.toqueParaComecar');
         else if (!e || e.name !== 'AbortError') erro = msgErro();
         avisa();
       });
@@ -159,7 +187,7 @@
     },
     fechar: function () {
       guardarPosicao(); fecharEstat(); el.pause();
-      el.removeAttribute('src'); try { el.load(); } catch (e) {}
+      pedido++; precisaRecarregar = false; el.removeAttribute('src'); try { el.load(); } catch (e) {}
       atual = null; fila = []; emFila = false; erro = ''; carregando = false; timer = { modo: null, fim: 0 };
       if (ms) { ms.metadata = null; ms.playbackState = 'none'; }
       avisa();

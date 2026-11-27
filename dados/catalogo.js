@@ -25,33 +25,91 @@
    versoes       outras versões reais do mesmo conteúdo: [{ rotulo, narrador, audio }]
    ambientes     faixas de ambiente separadas, quando existirem: [{ rotulo, audio }]
    repetir       true para faixas que emendam o fim no começo (sons contínuos)
-   creditos      autoria do áudio */
+   creditos      autoria do áudio
+
+   Campos acrescentados na versão 2.3 (todos opcionais; o serviço de catálogo preenche o padrão):
+   areas         ids de 'areas' (área de conhecimento). Sem este campo, vale a área do universo
+   pilar         id do pilar principal (null = ainda não classificado pela metodologia)
+   pilares       ids dos pilares complementares
+   idioma        padrão 'pt-BR'
+   autor         quem escreveu o conteúdo
+   direitos      situação dos direitos de uso (sem este campo, vale o texto de 'creditos')
+   versao        número da versão do conteúdo (padrão 1)
+   status        'publicado' | 'em-preparacao' | 'retirado' (padrão: conforme 'disponivel')
+   acesso        'gratuito' | 'premium' (padrão 'gratuito'; o Premium não está ativo)
+   audio         além do caminho simples, aceita um endereço https completo ou um objeto
+                 { url, tipo, qualidades: [{ rotulo, url, kbps }], protegido } - ver docs/CONTENT-SCHEMA.md
+   Descrição completa de todos os campos: docs/CONTENT-SCHEMA.md */
 window.SOMA = window.SOMA || {};
 SOMA.CATALOGO = {
+  esquema: 2,          /* versão do formato deste catálogo (contrato de dados) */
+  idioma: 'pt-BR',
 
-  universos: [
-    { id: 'mente', nome: 'Minha mente', descricao: 'Como pensamos, aprendemos e criamos hábitos.', icone: 'brain', cor: '#6D6284' },
-    { id: 'emocoes', nome: 'Minhas emoções', descricao: 'Entender e acolher o que sentimos.', icone: 'heart', cor: '#9A5968' },
-    { id: 'minha-historia', nome: 'Minha história', descricao: 'Olhar para o caminho percorrido com novos olhos.', icone: 'fingerprint', cor: '#6D6284' },
-    { id: 'ciclos', nome: 'Meus novos ciclos', descricao: 'Recomeços, mudanças e novas fases da vida.', icone: 'sunrise', cor: '#48796C' },
-    { id: 'prosperidade', nome: 'Minha prosperidade', descricao: 'Relação com o dinheiro e educação financeira.', icone: 'sprout', cor: '#927038' },
-    { id: 'corpo', nome: 'Meu corpo', descricao: 'Respiração, relaxamento e atenção ao corpo.', icone: 'person-standing', cor: '#48796C' },
-    { id: 'espiritualidade', nome: 'Minha espiritualidade', descricao: 'Silêncio, sentido e as grandes tradições.', icone: 'sparkles', cor: '#71629B' },
-    { id: 'universo', nome: 'O universo', descricao: 'Estrelas, planetas e as perguntas da ciência.', icone: 'orbit', cor: '#356D8A' },
-    { id: 'nossa-historia', nome: 'Nossa história', descricao: 'Povos, viagens e acontecimentos que nos formaram.', icone: 'landmark', cor: '#9A6947' },
-    { id: 'planeta', nome: 'Nosso planeta', descricao: 'Natureza, paisagens e os sons da Terra.', icone: 'globe', cor: '#356D8A' },
-    { id: 'pensadores', nome: 'Grandes pensadores', descricao: 'Ideias que atravessaram os séculos.', icone: 'book-open', cor: '#78634F' },
-    { id: 'proximo-capitulo', nome: 'Meu próximo capítulo', descricao: 'Propósito e o que ainda quero viver.', icone: 'route', cor: '#927038' }
+  /* Os quatro pilares do SOMA. Sempre mostrados com a explicação simples ao lado. */
+  pilares: [
+    { id: 'autoconhecimento', nome: 'Autoconhecimento', explicacao: 'Conheça melhor a si mesmo.', icone: 'eye' },
+    { id: 'autodescoberta', nome: 'Autodescoberta', explicacao: 'Descubra novas possibilidades.', icone: 'compass' },
+    { id: 'autodesenvolvimento', nome: 'Autodesenvolvimento', explicacao: 'Aprenda e desenvolva suas habilidades.', icone: 'sprout' },
+    { id: 'autotransformacao', nome: 'Autotransformação', explicacao: 'Leve suas descobertas para a vida.', icone: 'sunrise' }
   ],
 
-  /* Os seis cartões "O que você precisa agora?" da página inicial, nesta ordem. */
+  /* Áreas de conhecimento. Cada universo aponta para uma área; um conteúdo pode ter outras em 'areas'. */
+  areas: [
+    { id: 'filosofia', nome: 'Filosofia' },
+    { id: 'historia', nome: 'História' },
+    { id: 'geografia', nome: 'Geografia' },
+    { id: 'ciencia', nome: 'Ciência' },
+    { id: 'astronomia', nome: 'Astronomia' },
+    { id: 'mente-corpo', nome: 'Mente e corpo' },
+    { id: 'espiritualidade', nome: 'Espiritualidade' },
+    { id: 'longevidade', nome: 'Longevidade' },
+    { id: 'prosperidade', nome: 'Prosperidade' }
+  ],
+
+  universos: [
+    { id: 'mente', nome: 'Minha mente', descricao: 'Como pensamos, aprendemos e criamos hábitos.', icone: 'brain', cor: '#6D6284', area: 'mente-corpo' },
+    { id: 'emocoes', nome: 'Minhas emoções', descricao: 'Entender e acolher o que sentimos.', icone: 'heart', cor: '#9A5968', area: 'mente-corpo' },
+    { id: 'minha-historia', nome: 'Minha história', descricao: 'Olhar para o caminho percorrido com novos olhos.', icone: 'fingerprint', cor: '#6D6284', area: 'mente-corpo' },
+    { id: 'ciclos', nome: 'Meus novos ciclos', descricao: 'Recomeços, mudanças e novas fases da vida.', icone: 'sunrise', cor: '#48796C', area: 'longevidade' },
+    { id: 'prosperidade', nome: 'Minha prosperidade', descricao: 'Relação com o dinheiro e educação financeira.', icone: 'sprout', cor: '#927038', area: 'prosperidade' },
+    { id: 'corpo', nome: 'Meu corpo', descricao: 'Respiração, relaxamento e atenção ao corpo.', icone: 'person-standing', cor: '#48796C', area: 'mente-corpo' },
+    { id: 'espiritualidade', nome: 'Minha espiritualidade', descricao: 'Silêncio, sentido e as grandes tradições.', icone: 'sparkles', cor: '#71629B', area: 'espiritualidade' },
+    { id: 'universo', nome: 'O universo', descricao: 'Estrelas, planetas e as perguntas da ciência.', icone: 'orbit', cor: '#356D8A', area: 'astronomia' },
+    { id: 'nossa-historia', nome: 'Nossa história', descricao: 'Povos, viagens e acontecimentos que nos formaram.', icone: 'landmark', cor: '#9A6947', area: 'historia' },
+    { id: 'planeta', nome: 'Nosso planeta', descricao: 'Natureza, paisagens e os sons da Terra.', icone: 'globe', cor: '#356D8A', area: 'geografia' },
+    { id: 'pensadores', nome: 'Grandes pensadores', descricao: 'Ideias que atravessaram os séculos.', icone: 'book-open', cor: '#78634F', area: 'filosofia' },
+    { id: 'proximo-capitulo', nome: 'Meu próximo capítulo', descricao: 'Propósito e o que ainda quero viver.', icone: 'route', cor: '#927038', area: 'longevidade' }
+  ],
+
+  /* Necessidades: o que a pessoa procura. Um conteúdo pode atender a várias.
+     Os ids antigos (acalmar, inspirar, emocoes, prosperidade, aprender, dormir) foram mantidos para não quebrar links. */
   necessidades: [
-    { id: 'acalmar', nome: 'Acalmar minha mente', icone: 'waves', cor: '#48796C' },
-    { id: 'inspirar', nome: 'Inspirar meu dia', icone: 'sunrise', cor: '#9A6947' },
+    { id: 'acalmar', nome: 'Encontrar tranquilidade', icone: 'leaf', cor: '#48796C' },
+    { id: 'medo', nome: 'Lidar com o medo', icone: 'shield-check', cor: '#356D8A' },
+    { id: 'raiva', nome: 'Lidar com a raiva', icone: 'flame', cor: '#9A5968' },
+    { id: 'momentos-dificeis', nome: 'Superar momentos difíceis', icone: 'mountain', cor: '#6D6284' },
+    { id: 'pensamentos', nome: 'Compreender meus pensamentos', icone: 'brain', cor: '#6D6284' },
     { id: 'emocoes', nome: 'Cuidar das minhas emoções', icone: 'heart', cor: '#9A5968' },
+    { id: 'confianca', nome: 'Desenvolver confiança', icone: 'smile', cor: '#9A6947' },
+    { id: 'proposito', nome: 'Encontrar propósito', icone: 'compass', cor: '#927038' },
+    { id: 'aprender', nome: 'Aprender coisas novas', icone: 'lightbulb', cor: '#356D8A' },
+    { id: 'habitos', nome: 'Melhorar hábitos', icone: 'footprints', cor: '#48796C' },
     { id: 'prosperidade', nome: 'Cultivar prosperidade', icone: 'sprout', cor: '#927038' },
-    { id: 'aprender', nome: 'Aprender algo novo', icone: 'lightbulb', cor: '#356D8A' },
-    { id: 'dormir', nome: 'Relaxar e dormir', icone: 'moon', cor: '#34445D' }
+    { id: 'inspirar', nome: 'Começar bem o dia', icone: 'sunrise', cor: '#9A6947' },
+    { id: 'dormir', nome: 'Descansar melhor', icone: 'moon', cor: '#34445D' }
+  ],
+
+  /* Página inicial: "O que você gostaria de melhorar em sua vida?" Cada opção leva a uma necessidade.
+     Se a necessidade ainda não tiver áudio, o app mostra a opção como "Em preparação". */
+  intencoes: [
+    { id: 'paz', frase: 'Quero ter mais paz', necessidade: 'acalmar' },
+    { id: 'mente', frase: 'Quero entender minha mente', necessidade: 'pensamentos' },
+    { id: 'emocoes', frase: 'Quero lidar com minhas emoções', necessidade: 'emocoes' },
+    { id: 'prosperar', frase: 'Quero prosperar', necessidade: 'prosperidade' },
+    { id: 'proposito', frase: 'Quero encontrar meu propósito', necessidade: 'proposito' },
+    { id: 'dormir', frase: 'Quero dormir melhor', necessidade: 'dormir' },
+    { id: 'aprender', frase: 'Quero aprender algo novo', necessidade: 'aprender' },
+    { id: 'comecar-o-dia', frase: 'Quero começar bem o dia', necessidade: 'inspirar' }
   ],
 
   /* Seção "Um universo de possibilidades para você descobrir" da página inicial.
@@ -190,13 +248,13 @@ SOMA.CATALOGO = {
 
     /* ---------------- em preparação (sem áudio ainda) ---------------- */
     { id: 'marco-aurelio', titulo: 'Marco Aurélio e a arte de manter a calma', descricao: 'O imperador que escrevia para si mesmo sobre serenidade diante das dificuldades.',
-      universo: 'pensadores', formato: 'descobertas', necessidades: ['aprender', 'emocoes'], tags: ['filosofia', 'estoicismo', 'marco aurélio', 'serenidade', 'calma'],
+      universo: 'pensadores', formato: 'descobertas', necessidades: ['aprender', 'emocoes', 'momentos-dificeis'], areas: ['filosofia'], tags: ['filosofia', 'estoicismo', 'marco aurélio', 'serenidade', 'calma'],
       icone: 'book-open', classificacao: 'filosofia', disponivel: false },
     { id: 'como-a-mente-forma-habitos', titulo: 'Como a mente forma hábitos', descricao: 'Por que repetimos o que já conhecemos, e como um hábito novo se forma.',
-      universo: 'mente', formato: 'descobertas', necessidades: ['aprender'], tags: ['mente', 'hábitos', 'cérebro', 'neurociência', 'conhecer a mente'],
+      universo: 'mente', formato: 'descobertas', necessidades: ['aprender', 'pensamentos', 'habitos'], areas: ['ciencia', 'mente-corpo'], tags: ['mente', 'hábitos', 'cérebro', 'neurociência', 'conhecer a mente'],
       icone: 'brain', classificacao: 'ciencia', disponivel: false },
     { id: 'o-que-as-emocoes-dizem', titulo: 'O que as emoções querem nos dizer', descricao: 'Uma prática para reconhecer uma emoção no corpo antes de reagir a ela.',
-      universo: 'emocoes', formato: 'experiencias', necessidades: ['emocoes'], tags: ['emoções', 'raiva', 'tristeza', 'impulso', 'sentimentos'],
+      universo: 'emocoes', formato: 'experiencias', necessidades: ['emocoes', 'raiva'], tags: ['emoções', 'raiva', 'tristeza', 'impulso', 'sentimentos'],
       icone: 'heart', classificacao: 'pratica', disponivel: false },
     { id: 'despertar-com-gratidao', titulo: 'Despertar com gratidão', descricao: 'Cinco minutos para começar a manhã notando o que já é bom.',
       universo: 'emocoes', formato: 'despertar', necessidades: ['inspirar', 'emocoes'], tags: ['gratidão', 'manhã', 'despertar', 'alegria'],
@@ -217,7 +275,7 @@ SOMA.CATALOGO = {
       universo: 'espiritualidade', formato: 'descobertas', necessidades: ['acalmar', 'aprender'], tags: ['espiritualidade', 'silêncio', 'contemplação', 'tradições'],
       icone: 'sparkles', classificacao: 'tradicao', disponivel: false },
     { id: 'viagem-pelo-sistema-solar', titulo: 'Uma viagem pelo Sistema Solar', descricao: 'Do Sol a Netuno, planeta por planeta, como se estivéssemos lá.',
-      universo: 'universo', formato: 'viagens', necessidades: ['aprender'], tags: ['astronomia', 'planetas', 'sistema solar', 'universo', 'ciência', 'espaço'],
+      universo: 'universo', formato: 'viagens', necessidades: ['aprender'], areas: ['astronomia', 'ciencia'], tags: ['astronomia', 'planetas', 'sistema solar', 'universo', 'ciência', 'espaço'],
       icone: 'orbit', classificacao: 'ciencia', disponivel: false },
     { id: 'as-grandes-navegacoes', titulo: 'As grandes navegações', descricao: 'Os navegadores que cruzaram oceanos sem mapas e mudaram o mundo.',
       universo: 'nossa-historia', formato: 'viagens', necessidades: ['aprender'], tags: ['história', 'navegações', 'descobrimentos', 'oceanos'],
@@ -226,7 +284,7 @@ SOMA.CATALOGO = {
       universo: 'planeta', formato: 'viagens', necessidades: ['aprender'], tags: ['geografia', 'rios', 'brasil', 'natureza', 'amazonas'],
       icone: 'globe', classificacao: 'ciencia', disponivel: false },
     { id: 'o-que-eu-quero-viver', titulo: 'O que eu quero viver daqui em diante', descricao: 'Uma conversa guiada sobre propósito e próximos passos.',
-      universo: 'proximo-capitulo', formato: 'experiencias', necessidades: ['inspirar'], tags: ['propósito', 'sonhos', 'futuro', 'próximo capítulo'],
+      universo: 'proximo-capitulo', formato: 'experiencias', necessidades: ['proposito', 'inspirar'], tags: ['propósito', 'sonhos', 'futuro', 'próximo capítulo'],
       icone: 'route', classificacao: 'pratica', disponivel: false }
   ],
 

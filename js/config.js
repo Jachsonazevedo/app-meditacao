@@ -2,7 +2,7 @@
    Para mudar nome, slogan, número do WhatsApp ou o modo do guia, altere SÓ este arquivo. */
 window.SOMA = window.SOMA || {};
 SOMA.CONFIG = {
-  versao: '2.2.0',
+  versao: '2.3.0',
   idioma: 'pt-BR',
 
   marca: {
@@ -59,6 +59,17 @@ SOMA.CONFIG = {
   /* Identificação. Hoje: só local (nome neste aparelho + proteção opcional de 4 números).
      Futuro: 'whatsapp' (código enviado pelo WhatsApp, validado por um servidor) com o PIN como complemento. */
   autenticacao: { modo: 'local', servidor: null },
+
+  /* Onde ficam os arquivos de áudio. Hoje: no próprio site (base vazia).
+     Futuro: 'base' pode ser o endereço de um armazenamento com distribuição (CDN), por exemplo
+     'https://audios.exemplo.com/'. 'assinatura' é o endereço de um servidor próprio que entrega endereços
+     temporários para áudios protegidos (ainda não existe: deixe null). Ao usar outro endereço, é preciso
+     também liberá-lo na política de segurança do index.html (media-src). Ver docs/ARCHITECTURE.md. */
+  midia: { base: '', assinatura: null },
+
+  /* Eventos técnicos (erros e falhas de áudio, sem dados pessoais). Hoje ficam só na memória.
+     Futuro: endereço de um coletor próprio. Enquanto for null, nada é enviado para fora do aparelho. */
+  monitoramento: { endpoint: null },
 
   /* Endereço público do app, usado nos links compartilhados. */
   enderecoPublico: 'https://jachsonazevedo.github.io/app-meditacao/',
