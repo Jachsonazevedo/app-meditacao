@@ -19,7 +19,7 @@
   }
   function logo(cls) { return '<span class="logo ' + (cls || '') + '" role="img" aria-label="' + esc(M.nomeExibicao) + '">' + simbolo(34) + '<span class="logo-txt" aria-hidden="true">' + esc(M.nome) + '</span></span>'; }
   function paisagem() {
-    return '<svg class="paisagem" viewBox="0 0 400 230" role="img" aria-label="Montanhas ao amanhecer, com o sol nascendo atrás">' +
+    return '<svg class="paisagem" viewBox="0 0 400 230" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Montanhas ao amanhecer, com o sol nascendo atrás">' +
       '<rect width="400" height="230" fill="#F2E9D9"/>' +
       '<g fill="none" stroke="#B58A4C" opacity=".35"><circle cx="268" cy="118" r="44"/><circle cx="268" cy="118" r="62"/><circle cx="268" cy="118" r="82"/></g>' +
       '<circle cx="268" cy="118" r="28" fill="#D6B47E"/>' +
@@ -337,8 +337,8 @@
   function radio(nome, valor, atual, rotulo, extra) {
     return '<label class="opcao"><input type="radio" name="' + nome + '" value="' + valor + '"' + (String(atual) === String(valor) ? ' checked' : '') + ' data-pref="' + nome + '"><span>' + rotulo + (extra || '') + '</span></label>';
   }
-  var OBJETIVOS = [['conhecer', 'Quero me conhecer melhor', 'fingerprint'], ['emocoes', 'Quero cuidar das minhas emoções', 'heart'], ['mundo', 'Quero aprender sobre o mundo', 'globe'],
-    ['prosperidade', 'Quero cultivar prosperidade', 'sprout'], ['possibilidades', 'Quero descobrir novas possibilidades', 'compass'], ['dormir', 'Quero relaxar e dormir melhor', 'moon']];
+  var OBJETIVOS = [['mente', 'Conhecer melhor minha mente', 'brain'], ['equilibrio', 'Encontrar equilíbrio emocional', 'heart'], ['prosperidade', 'Cultivar prosperidade', 'sprout'],
+    ['aprender', 'Aprender coisas novas', 'lightbulb'], ['proposito', 'Descobrir novos propósitos', 'compass'], ['dormir', 'Relaxar e dormir melhor', 'moon']];
   function botoesObjetivos() {
     var o = S().perfil.objetivos;
     return '<ul class="objetivos">' + OBJETIVOS.map(function (x) {
@@ -459,35 +459,71 @@
 
   /* ===================================================== BOAS-VINDAS */
   function primeiraRecomendacao() {
-    var o = S().perfil.objetivos;
-    if (o.indexOf('dormir') >= 0) return D.exp('chuva-serena');
-    if (o.indexOf('emocoes') >= 0 || o.indexOf('conhecer') >= 0 || !o.length) return D.exp('soltar-os-ombros');
-    if (o.indexOf('mundo') >= 0) return D.exp('preludio-em-do-maior');
+    var o = S().perfil.objetivos, tem = function (k) { return o.indexOf(k) >= 0; };
+    if (tem('dormir')) return D.exp('chuva-serena');
+    if (tem('equilibrio') || tem('mente') || !o.length) return D.exp(SOMA.CONFIG.demonstracao);
+    if (tem('aprender')) return D.exp('preludio-em-do-maior');
     return D.exp('floresta-ao-amanhecer');
+  }
+  /* imagem principal da entrada: foto em assets/images (quando existir) ou a ilustração do SOMA */
+  function imagemEntrada() {
+    var img = SOMA.CONFIG.imagemBoasVindas;
+    if (img && img.arquivo) return '<img class="bv-foto" src="' + esc(img.arquivo) + '" alt="' + esc(img.descricao || '') + '" width="' + (img.largura || 1200) + '" height="' + (img.altura || 1500) + '" fetchpriority="high" decoding="async" style="object-position:' + esc(img.enquadramento || '50% 30%') + '">';
+    return paisagem();
+  }
+  function informacoes() {
+    return '<details class="detalhe bv-info"><summary>' + ic('shield-check') + '<span>Privacidade, condições e informações importantes</span>' + ic('chevron-down', 20) + '</summary><div>' +
+      '<p><strong>Privacidade.</strong> Nesta fase, o SOMA não tem conta online: seu nome, suas preferências e seu progresso ficam guardados só neste aparelho. Não pedimos e-mail, telefone, cartão ou senha.</p>' +
+      '<p><strong>Condições.</strong> Durante a fase de testes, todo o conteúdo disponível é gratuito. Se um dia houver um plano pago, ele será apresentado com clareza antes de qualquer cobrança.</p>' +
+      '<p><strong>Importante.</strong> O SOMA é uma ferramenta de conhecimento e bem-estar. Não faz diagnóstico e não substitui o cuidado de um profissional de saúde. Não ouça experiências de relaxamento dirigindo. Em sofrimento intenso, ligue 188 (CVV); em emergência, 192 (SAMU).</p></div></details>';
   }
   function boasVindas(passo) {
     var p = S().perfil, h;
     if (!passo) {
-      h = '<div class="boas-vindas"><div class="bv-topo">' + logo() + '<p class="bv-slogan">' + esc(M.slogan) + '</p></div>' + paisagem() +
-        '<div class="bv-corpo"><h1 class="bv-titulo">' + esc(M.apresentacao) + '</h1><p class="texto2">' + esc(M.conceito) + '</p>' +
-        '<div class="pilha-botoes"><a class="botao botao-primario botao-cheio botao-grande" href="#/boas-vindas/nome">Começar</a>' +
-        '<button class="botao botao-secundario botao-cheio" data-acao="ja-tenho">Já tenho acesso</button></div></div></div>';
+      var demo = D.exp(SOMA.CONFIG.demonstracao), demoOk = demo && demo.disponivel && demo.audio;
+      var beneficios = [['brain', 'Conheça melhor sua mente e suas emoções.'], ['sprout', 'Desenvolva confiança, propósito e prosperidade.'],
+        ['orbit', 'Explore a filosofia, a ciência e os mistérios do universo.'], ['sunrise', 'Encontre momentos de tranquilidade e inspiração.']];
+      var passos = [['compass', 'Escolha o que deseja desenvolver'], ['headphones', 'Coloque seus fones e aproveite a experiência'], ['sprout', 'Aprenda e evolua no seu ritmo']];
+      h = '<div class="entrada"><header class="entrada-logo">' + logo() + '</header>' +
+        '<section class="entrada-hero" aria-labelledby="bv-headline"><div class="entrada-imagem">' + imagemEntrada() + '</div>' +
+        '<div class="entrada-texto"><p class="entrada-rotulo">Seu guia pessoal de desenvolvimento</p>' +
+        '<h1 class="entrada-headline" id="bv-headline">O melhor da vida ainda pode estar por vir.</h1>' +
+        '<p class="entrada-sub">Descubra um novo jeito de aprender, compreender suas emoções, desenvolver sua mente e explorar as infinitas possibilidades da vida.</p>' +
+        '<a class="botao botao-primario botao-conversao" href="#/boas-vindas/nome" data-acao="cta">Começar gratuitamente</a>' +
+        '<p class="entrada-gratis">' + ic('check', 18) + 'Sem cartão de crédito. Sem compromisso.</p>' +
+        (demoOk ? '<button class="botao botao-secundario botao-conversao-2" data-acao="tocar" data-id="' + demo.id + '" data-desde="0">' + ic('play') + '<span>Ouvir uma experiência gratuita</span></button>' : '') +
+        '</div></section>' +
+        '<div class="entrada-corpo">' +
+        '<section class="entrada-secao" aria-labelledby="bv-ben"><h2 class="sr" id="bv-ben">O que o SOMA oferece</h2><ul class="beneficios">' +
+          beneficios.map(function (b) { return '<li><span class="ben-ic">' + ic(b[0], 26) + '</span><span>' + b[1] + '</span></li>'; }).join('') +
+          '</ul><p class="entrada-complemento">Tudo isso em experiências sonoras que você pode ouvir onde e quando quiser.</p></section>' +
+        '<section class="entrada-secao" aria-labelledby="bv-demo"><h2 class="entrada-h2" id="bv-demo">Experimente o SOMA antes de começar.</h2>' +
+          (demoOk ? '<article class="cartao demo"><div class="demo-capa">' + capaExp(demo, 'capa-mini capa-demo') + '</div><div class="item-txt"><p class="meta">' + esc(formato(demo)) + ' · ' + mmss(demo.duracao).replace(/^0/, '') + ' min</p>' +
+            '<h3 class="t-cartao">' + esc(demo.titulo) + '</h3><p class="texto2">' + esc(demo.descricao) + '</p></div>' +
+            '<button class="botao botao-primario botao-cheio" data-acao="tocar" data-id="' + demo.id + '" data-desde="0">' + ic('play') + '<span>Ouvir agora, sem cadastro</span></button></article>'
+            : '<div class="cartao aviso-prep"><p><strong>Em produção.</strong> A experiência de demonstração está sendo preparada.</p></div>') + '</section>' +
+        '<section class="entrada-secao" aria-labelledby="bv-como"><h2 class="entrada-h2" id="bv-como">Como funciona</h2><ol class="como">' +
+          passos.map(function (x, i) { return '<li><span class="como-ic">' + ic(x[0], 28) + '</span><span><span class="como-num">' + (i + 1) + '.</span> ' + x[1] + '</span></li>'; }).join('') + '</ol></section>' +
+        '<section class="entrada-secao entrada-final"><p class="entrada-h2">Sua próxima descoberta começa com um toque.</p>' +
+          '<a class="botao botao-primario botao-conversao" href="#/boas-vindas/nome" data-acao="cta">Começar gratuitamente</a>' +
+          '<button class="link-discreto" data-acao="ja-tenho">Já tenho acesso</button></section>' +
+        informacoes() + '</div></div>';
     } else if (passo === 'nome') {
-      h = '<div class="boas-vindas bv-passo">' + barra() + '<h1 class="t-titulo">Como podemos chamar você?</h1><p class="texto-grande">Só o primeiro nome.</p>' +
-        '<form data-form="bv-nome" action="#"><label for="campo-nome-bv" class="sr">Primeiro nome</label><input id="campo-nome-bv" data-foco class="campo-grande" type="text" maxlength="24" autocomplete="given-name" value="' + esc(p.nome) + '" placeholder="Seu primeiro nome">' +
-        '<p class="erro" id="erro-nome" role="alert"></p><button class="botao botao-primario botao-cheio botao-grande" type="submit">Continuar</button></form>' +
-        '<button class="botao botao-terciario botao-cheio" data-acao="visitante">Experimentar sem cadastro</button>' +
-        '<p class="nota">Seu nome fica guardado só neste aparelho. Não pedimos e-mail, telefone ou senha.</p></div>';
+      h = '<div class="boas-vindas bv-passo">' + barra() + '<h1 class="t-titulo">Vamos começar pelo seu nome?</h1><p class="texto-grande">Queremos tornar sua experiência mais pessoal.</p>' +
+        '<form data-form="bv-nome" action="#"><label for="campo-nome-bv" class="rotulo">Como você gosta de ser chamado?</label><input id="campo-nome-bv" data-foco class="campo-grande" type="text" maxlength="24" autocomplete="given-name" value="' + esc(p.nome) + '" placeholder="Seu nome ou apelido">' +
+        '<p class="erro" id="erro-nome" role="alert"></p><button class="botao botao-primario botao-conversao" type="submit">Começar minha jornada</button></form>' +
+        '<button class="botao botao-terciario botao-cheio" data-acao="visitante">Entrar como visitante</button>' +
+        '<p class="nota">' + ic('lock', 18) + ' Seu nome fica guardado só neste aparelho. Não é uma conta online e não pedimos e-mail, telefone ou senha.</p></div>';
     } else if (passo === 'objetivos') {
-      h = '<div class="boas-vindas bv-passo">' + barra() + '<h1 class="t-titulo">O que você deseja desenvolver?</h1><p class="texto-grande">Escolha quantas opções quiser.</p>' + botoesObjetivos() +
-        '<div class="pilha-botoes"><a class="botao botao-primario botao-cheio botao-grande" href="#/boas-vindas/primeira">Continuar</a><a class="botao botao-terciario botao-cheio" href="#/boas-vindas/primeira">Pular</a></div></div>';
+      h = '<div class="boas-vindas bv-passo">' + barra() + '<h1 class="t-titulo">O que você deseja desenvolver neste momento da sua vida?</h1><p class="texto-grande">Escolha quantas opções quiser.</p>' + botoesObjetivos() +
+        '<div class="pilha-botoes"><a class="botao botao-primario botao-conversao" href="#/boas-vindas/primeira">Ver minha primeira experiência</a><a class="botao botao-terciario botao-cheio" href="#/boas-vindas/primeira" data-acao="decidir-depois">Decidir depois</a></div></div>';
     } else {
       var e = primeiraRecomendacao();
-      h = '<div class="boas-vindas bv-passo">' + barra() + '<h1 class="t-titulo">' + (p.nome ? esc(p.nome) + ', esta é a sua primeira experiência' : 'Sua primeira experiência') + '</h1>' +
+      h = '<div class="boas-vindas bv-passo">' + barra() + '<h1 class="t-titulo">' + (p.nome ? esc(p.nome) + ', preparei uma experiência para você começar.' : 'Preparei uma experiência para você começar.') + '</h1>' +
         '<article class="cartao destaque destaque-bv">' + capaExp(e, 'capa-larga') + '<div class="destaque-corpo"><p class="meta">' + esc(formato(e)) + ' · ' + dur(e.duracao) + '</p><h2 class="t-cartao">' + esc(e.titulo) + '</h2><p class="desc">' + esc(e.descricao) + '</p></div></article>' +
-        '<button class="botao botao-primario botao-cheio botao-grande" data-acao="primeira" data-id="' + e.id + '">' + ic('headphones') + '<span>Ouvir minha primeira experiência</span></button>' +
+        '<button class="botao botao-primario botao-conversao" data-acao="primeira" data-id="' + e.id + '">' + ic('play') + '<span>Ouvir agora</span></button>' +
         '<p class="nota">' + ic('headphones', 18) + ' Use fones de ouvido, num lugar tranquilo. Não ouça dirigindo.</p>' +
-        '<a class="botao botao-terciario botao-cheio" href="#/inicio" data-acao="concluir-bv">Ir para o início</a></div>';
+        '<a class="botao botao-terciario botao-cheio" href="#/inicio" data-acao="concluir-bv">Ir para a página inicial</a></div>';
     }
     return { html: h, aba: null, titulo: 'Boas-vindas', semNav: true };
   }

@@ -422,6 +422,7 @@
         break;
       case 'visitante': s.perfil.visitante = true; E.gravar(); location.hash = '#/boas-vindas/primeira'; break;
       case 'concluir-bv': s.perfil.boasVindas = true; E.gravarAgora(); break;
+      case 'decidir-depois': s.perfil.objetivos = []; E.gravar(); break;
       case 'primeira': s.perfil.boasVindas = true; E.gravarAgora(); location.replace('#/inicio'); setTimeout(function () { tocar(d.id, 0); }, 50); break;
       /* meu espaço */
       case 'limpar-historico': s.historico = []; E.gravar(); repintar(); SOMA.avisar('Histórico limpo.'); break;

@@ -52,6 +52,32 @@ Nenhuma tela precisa ser alterada: universos, buscas, necessidades, guia e jorna
 - Símbolo: função `simbolo()` em `js/telas.js`, `icones/simbolo.svg` e os PNGs em `icones/` (gerados por script; ver `producao/` no projeto).
 - Título da página e textos de instalação: `index.html` e `manifest.webmanifest`.
 
+## Foto da página de entrada
+
+A página de entrada (`#/boas-vindas`) tem um espaço para a foto principal. Enquanto ela não for colocada, o app mostra a ilustração do SOMA.
+Para colocar a foto:
+
+1. Converta para WebP, com largura de 1200 px, sem filtros:
+   `ffmpeg -i foto-original.png -vf scale=1200:-2 -c:v libwebp -quality 86 assets/images/soma-boas-vindas.webp`
+2. Em `js/config.js`, preencha `imagemBoasVindas.arquivo` com `'assets/images/soma-boas-vindas.webp'`,
+   a `descricao` (texto alternativo, uma frase descrevendo a cena) e `largura`/`altura` reais.
+3. Ajuste `enquadramento` (por exemplo `'50% 25%'`) até o rosto ficar bem enquadrado no celular e no computador.
+4. Acrescente o arquivo à lista `BASE` do `sw.js` e suba a versão.
+
+O texto da página é sempre HTML (nunca escrito dentro da foto).
+
+## Acesso gratuito e Premium (preparado, não ativo)
+
+`CONFIG.acesso` guarda a fase (`validacao`) e `premiumAtivo: false`. Cada experiência pode ter `acesso: 'gratuito'` ou `'premium'` no catálogo (o padrão é gratuito).
+Enquanto `premiumAtivo` for `false`, o app trata tudo como gratuito e não mostra preços. A página de entrada só promete o que é verdade hoje:
+"Sem cartão de crédito. Sem compromisso." Ativar o Premium exige servidor, meio de pagamento e textos de condições revisados.
+
+## Identificação (hoje e no futuro)
+
+Hoje: só o nome, guardado no aparelho, mais a proteção opcional de 4 números (`CONFIG.autenticacao.modo = 'local'`).
+Futuro: identificação pelo número de telefone com código enviado pelo WhatsApp e validado por um servidor, com o PIN como complemento.
+Nenhuma credencial real deve ser guardada neste repositório nem no navegador.
+
 ## Meu guia: hoje e no futuro
 
 Hoje (`CONFIG.guia.modo = 'regras'`): funciona no aparelho, com palavras-chave, sinônimos e o catálogo real.

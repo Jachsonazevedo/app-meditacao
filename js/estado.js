@@ -49,6 +49,9 @@
     Object.keys(p).forEach(function (k) { if (s[k] === undefined) s[k] = p[k]; });
     Object.keys(p.perfil).forEach(function (k) { if (s.perfil[k] === undefined) s.perfil[k] = p.perfil[k]; });
     Object.keys(p.prefs).forEach(function (k) { if (s.prefs[k] === undefined) s.prefs[k] = p.prefs[k]; });
+    /* objetivos renomeados em 27/11/2026 (2.1) */
+    var novos = { conhecer: 'mente', emocoes: 'equilibrio', mundo: 'aprender', possibilidades: 'proposito' };
+    s.perfil.objetivos = (s.perfil.objetivos || []).map(function (o) { return novos[o] || o; }).filter(function (o, i, l) { return l.indexOf(o) === i; });
     s.esquema = ESQUEMA;
     return s;
   }
@@ -115,6 +118,7 @@
     e.necessidades = e.necessidades || []; e.tags = e.tags || []; e.momentos = e.momentos || [];
     e.referencias = e.referencias || []; e.seguranca = e.seguranca || {}; e.versoes = e.versoes || [];
     e.ambientes = e.ambientes || []; if (e.duracao === undefined) e.duracao = null; if (!e.audio) e.audio = null;
+    e.acesso = e.acesso || 'gratuito';   /* futuro: 'premium'. Com CONFIG.acesso.premiumAtivo = false, tudo é tratado como gratuito */
     porId[e.id] = e;
   });
   C.jornadas.forEach(function (j) { jornadaPorId[j.id] = j; });

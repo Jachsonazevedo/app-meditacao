@@ -3,10 +3,10 @@
    - Áudios: NÃO são guardados automaticamente. Só tocam sem internet os que a pessoa baixou
      (botão "Baixar para ouvir sem internet"), servidos daqui com suporte a trechos (Range).
    Ao publicar uma versão nova, troque o número em VERSAO. */
-var VERSAO = 'soma-2.0.0-01';
+var VERSAO = 'soma-2.1.0-01';
 var DOWNLOADS = 'soma-downloads';
-var BASE = ['./', 'index.html', 'offline.html', 'css/soma.css?v=2.0.0', 'js/config.js?v=2.0.0', 'js/icones.js?v=2.0.0', 'dados/catalogo.js?v=2.0.0',
-  'js/estado.js?v=2.0.0', 'js/som.js?v=2.0.0', 'js/audio.js?v=2.0.0', 'js/guia.js?v=2.0.0', 'js/telas.js?v=2.0.0', 'js/app.js?v=2.0.0',
+var BASE = ['./', 'index.html', 'offline.html', 'css/soma.css?v=2.1.0', 'js/config.js?v=2.1.0', 'js/icones.js?v=2.1.0', 'dados/catalogo.js?v=2.1.0',
+  'js/estado.js?v=2.1.0', 'js/som.js?v=2.1.0', 'js/audio.js?v=2.1.0', 'js/guia.js?v=2.1.0', 'js/telas.js?v=2.1.0', 'js/app.js?v=2.1.0',
   'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/simbolo.svg',
   'fontes/atkinson-hyperlegible-next-latin-400-normal.woff2', 'fontes/atkinson-hyperlegible-next-latin-600-normal.woff2', 'fontes/atkinson-hyperlegible-next-latin-700-normal.woff2'];
 
