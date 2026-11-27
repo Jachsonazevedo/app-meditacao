@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a13">
+<meta name="description" content="Trilha do Triunfo: áudios guiados com música para conhecer a mente e o corpo, acalmar, soltar e fortalecer. Guia de bem-estar e autoconhecimento.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trilha">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="css/app.css?v=8">
+<title>Trilha do Triunfo</title>
+</head>
+<body>
+<div id="app">
+  <section class="screen on" id="t-inicio"></section>
+  <section class="screen" id="t-buscar">
+    <h1>Buscar</h1>
+    <input type="search" id="busca" placeholder="O que você quer ouvir?" style="margin-top:14px" aria-label="Buscar">
+    <div id="buscaCorpo"></div>
+  </section>
+  <section class="screen" id="t-trilhas"></section>
+  <section class="screen" id="t-perfil"></section>
+  <section class="screen" id="t-tema"></section>
+  <section class="screen" id="t-jornada"></section>
+  <section class="screen" id="t-oficial"></section>
+  <section class="screen" id="t-lista"></section>
+  <section class="screen" id="t-mixer"></section>
+  <section class="screen" id="t-resp">
+    <button class="volta" data-a="voltar" aria-label="Voltar"></button>
+    <h1>Respire com calma</h1>
+    <div class="chips" id="respTipos"></div>
+    <p class="mut sm" id="respDesc" style="margin:12px 0 0"></p>
+    <div class="palco"><div class="anel"></div><div class="bola" id="bola"></div>
+      <div class="fase"><b id="faseNome">Pronto?</b><span id="faseSeg">toque em Começar</span></div></div>
+    <div style="text-align:center;margin-bottom:16px"><button class="btn" id="respBtn" data-a="resp">Começar</button></div>
+    <div>
+      <div class="tog"><span><b>Respirar no som do tambor</b><br><span class="mut sm">uma batida por segundo, como um coração calmo</span></span><button class="sw" data-a="sw" data-k="tambor" aria-label="Tambor"></button></div>
+      <div class="tog"><span>Voz dizendo quando puxar e soltar</span><button class="sw" data-a="sw" data-k="voz" aria-label="Voz"></button></div>
+      <div class="tog"><span>Vibrar a cada troca</span><button class="sw" data-a="sw" data-k="vib" aria-label="Vibração"></button></div>
+    </div>
+    <div class="plabel">Por quanto tempo</div>
+    <div class="wrapchips" id="respDur"></div>
+  </section>
+
+  <div id="mini"></div>
+  <nav id="tabs"></nav>
+
+  <div id="player">
+    <div id="pAmb"></div>
+    <div class="ptop">
+      <button class="icb" data-a="fecharPlayer" aria-label="Fechar"></button>
+      <span class="eyebrow" id="pCat" style="color:#fff"></span>
+      <button class="icb" id="pAdd" data-a="add" aria-label="Pôr numa trilha"></button>
+    </div>
+    <div id="pCapa"></div>
+    <div class="ptit"><div><h3 id="pTit"></h3><span class="mut" id="pSub"></span></div><button class="icb" id="pFav" data-a="favAtual" aria-label="Guardar nas favoritas"></button></div>
+    <input type="range" id="pSeek" min="0" max="100" value="0" aria-label="Posição na faixa">
+    <div class="ptempos"><span id="pAgora">00:00</span><span id="pTotal">00:00</span></div>
+    <div class="pctl">
+      <button class="icb" id="pRep" data-a="rep" aria-label="Repetir"></button>
+      <button class="icb" data-a="pula" data-s="-15" aria-label="Voltar 15 segundos">−15</button>
+      <button class="bigplay" id="pPlay" data-a="pausa" aria-label="Tocar ou pausar"></button>
+      <button class="icb" data-a="pula" data-s="15" aria-label="Avançar 15 segundos">+15</button>
+      <button class="icb" data-a="relogio" id="pRel" aria-label="Desligar sozinho"></button>
+    </div>
+    <div class="plabel">Quem guia você</div>
+    <div class="chips" id="pVoz"></div>
+    <div id="pTimerArea" style="display:none">
+      <div class="plabel">Desligar sozinho em</div>
+      <div class="chips" id="pTimers"></div>
+      <div id="outroBox"><input type="number" id="outroMin" min="1" max="600" placeholder="minutos"><button class="btn" data-a="outroOk">OK</button></div>
+    </div>
+    <p class="note" id="pNota" style="margin-top:18px"></p>
+  </div>
+
+  <div id="gaveta"><div class="gav" id="gavCorpo"></div></div>
+  <div id="folha"><div class="folha" id="folhaCorpo"></div></div>
+  <div id="aviso"><div class="folha">
+    <h3>Antes de começar</h3>
+    <ul>
+      <li>Este app é um <b>guia de bem-estar e autoconhecimento</b>. Não é tratamento e não promete cura.</li>
+      <li>Se você se trata com médico ou psicólogo, <b>continue normalmente</b>. Não pare remédio nem tratamento por causa do app.</li>
+      <li>Se sentir tontura ou mal-estar durante uma prática, pare e respire no seu ritmo.</li>
+      <li>Não ouça dirigindo nem operando máquinas.</li>
+      <li>Se estiver em crise, ligue <b>188</b> (CVV). É gratuito e funciona 24 horas.</li>
+    </ul>
+    <button class="btn cheio" data-a="avisoOk">Entendi, vamos começar</button>
+  </div></div>
+  <div id="porta"></div>
+  <input type="file" id="fotoIn" accept="image/*" hidden>
+  <div id="toast"></div>
+</div>
+<script src="js/base.js?v=8"></script>
+<script src="js/som.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
+</body>
+</html>
