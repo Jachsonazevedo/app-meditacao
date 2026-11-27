@@ -3,7 +3,7 @@
    - Áudios: NÃO são guardados automaticamente. Só tocam sem internet os que a pessoa baixou
      (botão "Baixar para ouvir sem internet"), servidos daqui com suporte a trechos (Range).
    Ao publicar uma versão nova, troque o número em VERSAO. */
-var VERSAO = 'soma-2.3.0-01';
+var VERSAO = 'soma-2.3.0-02';
 var DOWNLOADS = 'soma-downloads';
 var BASE = ['./', 'index.html', 'offline.html', 'css/soma.css?v=2.3.0', 'js/aparencia.js?v=2.3.0', 'js/config.js?v=2.3.0', 'dados/textos.pt-BR.js?v=2.3.0', 'js/icones.js?v=2.3.0', 'dados/catalogo.js?v=2.3.0',
   'js/estado.js?v=2.3.0', 'js/servicos.js?v=2.3.0', 'js/som.js?v=2.3.0', 'js/audio.js?v=2.3.0', 'js/guia.js?v=2.3.0', 'js/telas.js?v=2.3.0', 'js/app.js?v=2.3.0',

@@ -97,9 +97,20 @@ Primeira abertura da página inicial, sem nada guardado, a 390 px, no computador
 
 ## 5. Conferência depois de publicar
 
-Feita no endereço público, com o navegador de teste: ver a seção "Publicação" abaixo.
+Feita no endereço público (https://jachsonazevedo.github.io/app-meditacao/) em 27/11/2026, com o mesmo navegador de teste, a 390 px:
 
-PUBLICACAO
+| Conferência | Resultado |
+|---|---|
+| Versão servida | 2.3.0 |
+| Primeira visita abre a página de entrada | ok |
+| Página inicial: "Como você está hoje?", 8 opções, 4 pilares, sem rolagem lateral | ok |
+| Áudio toca, e o salto para o minuto 2 funciona (pedido por trechos: resposta 206) | ok |
+| Serviço em segundo plano instalado com o cache da versão 2.3.0 | ok |
+| Política de segurança ativa (código em linha bloqueado) | ok |
+| Os 7 documentos de `docs/` e o README acessíveis | ok |
+| Erros do navegador | 1, corrigido em seguida: a página "sem conexão" não indicava o ícone do site |
+
+A conferência no ar é curta: não repete as 29 funções nem as 943 medições de tela.
 
 ## 6. Não testado
 
