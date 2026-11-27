@@ -54,3 +54,15 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ## Marca, textos, desenho e código
 
 Criados para este projeto. Todos os direitos reservados.
+
+## Imagens (desde a versão 2.2)
+
+Geradas com o ChatGPT (OpenAI) e fornecidas pelo responsável do projeto, em 27/11/2026 (pacote SOMA-v2.2). Uso no app sob os termos da OpenAI, que atribuem a quem gerou os direitos sobre o resultado.
+
+| Arquivo | Uso | Situação |
+|---|---|---|
+| `assets/images/boas-vindas/soma-boas-vindas.webp` (1199 x 1312) e versão de 720 px | Foto principal da página de entrada | Definitiva nesta etapa |
+| `assets/images/universos/*.webp` (6 arquivos, 640 x 360) | Seção "Um universo de possibilidades" da página inicial, em tamanho pequeno | Provisórias: recortes ampliados a partir de cerca de 204 x 86 px |
+| `assets/images/capas/capa-jornada.webp`, `capa-audio.webp` (480 x 480) | Capa de reserva das jornadas e da experiência de demonstração, em tamanho pequeno | Provisórias |
+
+Não publicadas por falta de nitidez (recortes de 51 a 199 px de altura ampliados; as categorias têm também uma faixa branca na base): os 12 arquivos de `categorias/` e os 5 de `banners/`. Nesses lugares o app continua usando ícones Lucide sobre fundo de cor sólida.

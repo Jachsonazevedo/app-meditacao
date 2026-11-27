@@ -12,6 +12,7 @@
   SOMA.ui.mix = { sel: {}, sons: {} };
   SOMA.ui.resp = { tipo: 'leve', min: 3, on: false, pausado: false, tambor: true, voz: false, vib: false, i: 0, rest: 0, total: 0 };
   SOMA.ui.abaAtual = 'inicio';
+  SOMA.ui.momento = { min: 0 };
 
   /* ---------------- avisos curtos (lidos pelo leitor de tela) ---------------- */
   var tAviso;
@@ -318,7 +319,7 @@
 
   /* ---------------- proteção com 4 números (trava local) ---------------- */
   function resumo(p) {
-    if (window.crypto && crypto.subtle && window.TextEncoder) return crypto.subtle.digest('SHA-256', new TextEncoder().encode('trilha-do-triunfo:' + p))
+    if (window.crypto && crypto.subtle && window.TextEncoder) return crypto.subtle.digest('SHA-256', new TextEncoder().encode('trilha-do-triunfo:' + p)   /* prefixo mantido da versão 1 para não invalidar proteções já criadas */)
       .then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, '0'); }).join(''); });
     var h = 7; for (var i = 0; i < p.length; i++) h = (h * 31 + p.charCodeAt(i)) | 0; return Promise.resolve('x' + h);
   }
@@ -422,6 +423,12 @@
         break;
       case 'visitante': s.perfil.visitante = true; E.gravar(); location.hash = '#/boas-vindas/primeira'; break;
       case 'concluir-bv': s.perfil.boasVindas = true; E.gravarAgora(); break;
+      case 'momento': SOMA.ui.momento.min = SOMA.ui.momento.min === +d.valor ? 0 : +d.valor; repintar(); break;
+      case 'momento-ouvir': {
+        var mm2 = U.montarMomento(+d.valor, U.momento().id).itens;
+        if (mm2.length) { P.carregar(mm2[0], { tocar: true, desde: 0, fila: mm2.slice(1).map(function (e) { return e.id; }), emFila: true }); abrirPlayerRota(); }
+        break;
+      }
       case 'decidir-depois': s.perfil.objetivos = []; E.gravar(); break;
       case 'primeira': s.perfil.boasVindas = true; E.gravarAgora(); location.replace('#/inicio'); setTimeout(function () { tocar(d.id, 0); }, 50); break;
       /* meu espaço */
@@ -519,8 +526,7 @@
     if (tipo === 'busca') { campo.blur(); return; }
     if (tipo === 'guia') { enviarGuia(val); campo.value = ''; return; }
     if (tipo === 'bv-nome') {
-      if (!val) { $('#erro-nome').textContent = 'Escreva o seu primeiro nome, ou toque em “Experimentar sem cadastro”.'; campo.focus(); return; }
-      s.perfil.nome = val.split(/\s+/)[0]; s.perfil.visitante = false; E.gravar(); location.hash = '#/boas-vindas/objetivos'; return;
+      s.perfil.nome = val ? val.split(/\s+/)[0] : ''; s.perfil.visitante = !val; E.gravar(); location.hash = '#/boas-vindas/objetivos'; return;
     }
     if (tipo === 'nome') { s.perfil.nome = val.split(/\s+/)[0] || ''; E.gravar(); SOMA.avisar('Nome guardado.'); repintar(); return; }
     if (tipo === 'trava') {

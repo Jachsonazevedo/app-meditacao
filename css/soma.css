@@ -495,3 +495,22 @@ body.sem-nav.com-mini #aviso { bottom: calc(100px + env(safe-area-inset-bottom))
 .secao-cab { flex-wrap: wrap; }
 /* telas baixas (celulares pequenos): a foto encolhe um pouco para o botão principal aparecer sem rolar */
 @media (max-height: 740px) and (max-width: 899px) { .entrada-imagem { height: clamp(11rem, 28vh, 22rem); height: clamp(11rem, 28svh, 22rem); } .entrada-logo { padding-bottom: var(--e3); } }
+
+/* ---------- 2.2: foto oficial, universos com imagem, meu momento ---------- */
+.entrada-imagem { background: #34445D; }
+.entrada-imagem > img.bv-foto { object-position: 42% 22%; }
+@media (min-width: 900px) { .entrada-imagem > img.bv-foto { object-position: 42% 30%; } }
+.opcional { font-weight: 400; color: var(--texto2); }
+.foto-desc { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--sup-verde); }
+.grade-desc { grid-template-columns: 1fr 1fr; }
+@media (min-width: 700px) { .grade-desc { grid-template-columns: repeat(3, 1fr); } }
+.momento { margin-top: var(--e6); }
+.momento-cab { display: flex; align-items: center; gap: 14px; }
+.momento-fila { list-style: decimal; margin: var(--e3) 0 var(--e2); padding-left: 26px; display: grid; gap: 6px; }
+.momento-fila li { padding-left: 4px; }
+.momento-fila li > span { display: inline; }
+.momento-fila .item-meta { display: inline; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.momento .botao { margin-top: var(--e3); }
+img.capa { object-fit: cover; }
+/* as imagens dos universos são recortes pequenos: no computador ficam em 6 colunas para não perder nitidez */
+@media (min-width: 960px) { .grade-desc { grid-template-columns: repeat(6, 1fr); } .grade-desc .nec-tit { font-size: 1.0625rem; } }

@@ -5,7 +5,7 @@
 (function () {
   var el = document.getElementById('soma-audio');
   var VELOCIDADES = [0.75, 0.9, 1, 1.1, 1.25, 1.5];
-  var atual = null, fila = [], ouvintes = [], carregando = false, erro = '', vel = 1, repetir = false;
+  var atual = null, fila = [], emFila = false, ouvintes = [], carregando = false, erro = '', vel = 1, repetir = false;
   var ultimoT = null, escutado = 0, concluidoAgora = false, pendenteEstat = 0, ultimaGravacao = 0;
   var timer = { modo: null, fim: 0 }, desvanecendo = false;
 
@@ -87,7 +87,7 @@
     if (timer.modo === 'fim') { timer = { modo: null, fim: 0 }; el.loop = repetir; avisa(); return; }
     var prox = null;
     while (fila.length && !prox) { var e = SOMA.dados.exp(fila.shift()); if (e && e.disponivel && e.audio) prox = e; }
-    if (prox) { P.carregar(prox, { tocar: true, fila: fila }); return; }
+    if (prox) { P.carregar(prox, { tocar: true, fila: fila, emFila: true }); return; }
     avisa();
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { guardarPosicao(); fecharEstat(); } });
@@ -114,6 +114,7 @@
       opts = opts || {};
       if (!exp || !exp.audio || !exp.disponivel) { if (SOMA.avisar) SOMA.avisar('Este conteúdo ainda está em preparação.'); return; }
       fila = (opts.fila || []).slice();
+      emFila = fila.length > 0 || !!opts.emFila;     /* numa sequência, cada faixa toca uma vez para a fila poder andar */
       if (atual && atual.id === exp.id && el.getAttribute('src')) {
         if (opts.desde != null) P.irPara(opts.desde);
         if (opts.tocar !== false) P.tocar();
@@ -121,7 +122,7 @@
       }
       guardarPosicao(); fecharEstat();
       atual = exp; erro = ''; ultimoT = null; escutado = 0; concluidoAgora = false;
-      repetir = !!exp.repetir; el.loop = repetir && timer.modo !== 'fim';
+      repetir = !!exp.repetir && !emFila; el.loop = repetir && timer.modo !== 'fim';
       el.preload = 'auto'; el.src = exp.audio; el.playbackRate = vel; el.defaultPlaybackRate = vel;
       var desde = opts.desde || 0;
       if (desde > 0) el.addEventListener('loadedmetadata', function () { try { el.currentTime = desde; } catch (e) {} }, { once: true });
@@ -159,7 +160,7 @@
     fechar: function () {
       guardarPosicao(); fecharEstat(); el.pause();
       el.removeAttribute('src'); try { el.load(); } catch (e) {}
-      atual = null; fila = []; erro = ''; carregando = false; timer = { modo: null, fim: 0 };
+      atual = null; fila = []; emFila = false; erro = ''; carregando = false; timer = { modo: null, fim: 0 };
       if (ms) { ms.metadata = null; ms.playbackState = 'none'; }
       avisa();
     }

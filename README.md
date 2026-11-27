@@ -52,10 +52,19 @@ Nenhuma tela precisa ser alterada: universos, buscas, necessidades, guia e jorna
 - Símbolo: função `simbolo()` em `js/telas.js`, `icones/simbolo.svg` e os PNGs em `icones/` (gerados por script; ver `producao/` no projeto).
 - Título da página e textos de instalação: `index.html` e `manifest.webmanifest`.
 
+## Versão 2.2: imagens e Meu momento SOMA
+
+- Foto oficial da entrada em `assets/images/boas-vindas/` (com uma versão de 720 px para celulares, escolhida automaticamente).
+- Imagens dos universos (`assets/images/universos/`) e capas de reserva (`assets/images/capas/`), provisórias, usadas só em tamanho pequeno para não perder nitidez. Lista em `CREDITOS.md`, incluindo as imagens que não foram publicadas e o motivo.
+- Os destaques e as capas de reserva ficam no catálogo (`destaques` e `capasPadrao` em `dados/catalogo.js`): para trocar uma imagem, troque o arquivo ou o caminho, sem mexer nas telas.
+- **Meu momento SOMA** (página inicial): a pessoa escolhe quanto tempo tem e o app monta uma sequência só com áudios reais, mostrando a lista e a duração real antes de tocar. Só aparecem as durações que os áudios disponíveis preenchem sem repetir (hoje, 5 e 15 minutos); 30 e 60 minutos aparecem sozinhos quando houver conteúdo suficiente. A ordem de cada momento do dia está em `ORDEM_MOMENTO`, em `js/telas.js`.
+- Numa sequência (momento, lista ou jornada), cada faixa toca uma vez, para a fila poder andar.
+- `CONFIG.apresentacaoOficial`: quando existir a apresentação narrada do SOMA no catálogo, coloque o id aqui e ela passa a ser a demonstração da entrada.
+
 ## Foto da página de entrada
 
-A página de entrada (`#/boas-vindas`) tem um espaço para a foto principal. Enquanto ela não for colocada, o app mostra a ilustração do SOMA.
-Para colocar a foto:
+A foto atual está configurada em `js/config.js` → `imagemBoasVindas`. Se ela for removida (`arquivo: null`), o app mostra a ilustração do SOMA.
+Para trocar a foto:
 
 1. Converta para WebP, com largura de 1200 px, sem filtros:
    `ffmpeg -i foto-original.png -vf scale=1200:-2 -c:v libwebp -quality 86 assets/images/soma-boas-vindas.webp`

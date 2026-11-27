@@ -54,6 +54,20 @@ SOMA.CATALOGO = {
     { id: 'dormir', nome: 'Relaxar e dormir', icone: 'moon', cor: '#34445D' }
   ],
 
+  /* Seção "Um universo de possibilidades para você descobrir" da página inicial.
+     Imagens provisórias (recortes conceituais), usadas só em tamanho pequeno. */
+  destaques: [
+    { titulo: 'Conheça sua mente', imagem: 'assets/images/universos/universo-mente.webp', link: '#/universo/mente' },
+    { titulo: 'Desenvolva suas emoções', imagem: 'assets/images/universos/universo-emocoes.webp', link: '#/universo/emocoes' },
+    { titulo: 'Explore o universo', imagem: 'assets/images/universos/universo-universo.webp', link: '#/universo/universo' },
+    { titulo: 'Aprenda com os sábios', imagem: 'assets/images/universos/universo-sabios.webp', link: '#/universo/pensadores' },
+    { titulo: 'Cultive prosperidade', imagem: 'assets/images/universos/universo-prosperidade.webp', link: '#/universo/prosperidade' },
+    { titulo: 'Encontre tranquilidade', imagem: 'assets/images/universos/universo-tranquilidade.webp', link: '#/necessidade/acalmar' }
+  ],
+
+  /* Capas editoriais de reserva: para jornadas sem capa própria e para a experiência de demonstração. */
+  capasPadrao: { jornada: 'assets/images/capas/capa-jornada.webp', audio: 'assets/images/capas/capa-audio.webp' },
+
   formatos: {
     despertar: { nome: 'Despertar', descricao: 'Experiências para a manhã' },
     desconectar: { nome: 'Desconectar', descricao: 'Experiências para a noite' },

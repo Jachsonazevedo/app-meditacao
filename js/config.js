@@ -2,7 +2,7 @@
    Para mudar nome, slogan, número do WhatsApp ou o modo do guia, altere SÓ este arquivo. */
 window.SOMA = window.SOMA || {};
 SOMA.CONFIG = {
-  versao: '2.1.0',
+  versao: '2.2.0',
   idioma: 'pt-BR',
 
   marca: {
@@ -38,14 +38,18 @@ SOMA.CONFIG = {
      Para usar a foto: salve-a em assets/images/soma-boas-vindas.webp e preencha 'arquivo'.
      'enquadramento' controla o recorte (object-position): ajuste para não cortar o rosto. */
   imagemBoasVindas: {
-    arquivo: null,              /* ex.: 'assets/images/soma-boas-vindas.webp' */
-    descricao: '',              /* texto alternativo: descreva a cena em uma frase */
-    largura: 1200, altura: 1500,
-    enquadramento: '50% 30%'
+    arquivo: 'assets/images/boas-vindas/soma-boas-vindas.webp',          /* foto oficial (1199 x 1312) */
+    leve: 'assets/images/boas-vindas/soma-boas-vindas-720.webp',         /* versão menor para celulares */
+    descricao: 'Mulher de cabelos grisalhos, com fones de ouvido, sorri olhando o céu ao amanhecer, no alto de uma montanha.',
+    largura: 1199, altura: 1312,
+    enquadramento: null         /* null = usa o recorte definido no CSS para celular e computador (.entrada-imagem img) */
   },
 
   /* Experiência de demonstração, ouvida sem cadastro na página de entrada. Precisa existir no catálogo com áudio. */
   demonstracao: 'soltar-os-ombros',
+  /* Futura apresentação oficial do SOMA (áudio narrado). Quando existir no catálogo com áudio, coloque o id aqui:
+     ela passa a ser a experiência de demonstração. Enquanto for null, vale 'demonstracao'. */
+  apresentacaoOficial: null,
 
   /* Modelo de acesso. Na fase de validação, tudo o que aparece é gratuito.
      Preparado para o futuro: cada experiência pode ter acesso: 'gratuito' | 'premium' no catálogo.
