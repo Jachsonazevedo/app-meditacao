@@ -9,7 +9,7 @@
 
   function cartaoCategoria(c) {
     var n = D.contagem(c.id);
-    return W.cartaoAssunto({ href: '#/categoria/' + c.id, nome: c.nome, imagem: c.imagem, cor: c.cor, icone: c.icone, sub: n.disponiveis ? n.disponiveis + ' ' + tx('para ouvir') : '', selo: n.disponiveis ? '' : W.seloPrep() });
+    return W.cartaoAssunto({ href: '#/categoria/' + c.id, nome: c.nome, imagem: c.imagem, cor: c.cor, icone: c.icone, sub: n.disponiveis ? n.disponiveis + ' ' + tx('para ouvir') : '' });
   }
 
   /* ===================================================== EXPLORAR */
@@ -25,24 +25,27 @@
       return h;
     }
     var cats2 = D.categorias(b.filtro === 'interior' || b.filtro === 'exterior' ? b.filtro : null);
-    if (b.filtro === 'audio') cats2 = cats2.filter(function (c) { return D.contagem(c.id).disponiveis > 0; });
+    var nDisp = function (c) { return D.contagem(c.id).disponiveis; };
+    if (b.filtro === 'audio') { var sonsCat = D.categoria('sons-para-relaxar'); cats2 = cats2.filter(function (c) { return nDisp(c) > 0; }); if (sonsCat) cats2 = cats2.concat([sonsCat]); }
     h += '<h2 class="t-secao" id="t-todas">' + tx('Todos os assuntos') + '</h2>' + (cats2.length ? '<ul class="grade-assuntos">' + cats2.map(cartaoCategoria).join('') + '</ul>' : '<p class="texto2">' + tx('Nenhum assunto com esse filtro.') + '</p>');
     return h;
   }
   function explorar() {
-    var b = SOMA.ui.busca, voz = SV.voz.reconhecimentoDisponivel();
+    var b = SOMA.ui.busca, voz = SV.voz.reconhecimentoDisponivel(), sons = D.disponiveis().filter(function (e) { return e.categoria === 'sons-para-relaxar'; });
     var h = '<div class="pagina"><div class="titulo-linha"><h1 class="t-titulo">' + tx('nav.explorar') + '</h1>' + W.botaoAjuda('explorar') + '</div>' +
-      '<form class="busca" role="search" data-form="busca" action="#"><label for="campo-busca" class="sr">' + tx('O que você quer descobrir?') + '</label>' +
+      '<form class="busca busca-topo" role="search" data-form="busca" action="#"><label for="campo-busca" class="sr">' + tx('O que você quer descobrir?') + '</label>' +
       '<span class="busca-ic">' + ic('search') + '</span><input id="campo-busca" type="search" placeholder="' + tx('O que você quer descobrir?') + '" value="' + esc(b.q) + '" autocomplete="off" enterkeyhint="search">' +
-      (voz ? '<button type="button" class="botao-icone busca-mic" data-acao="ouvir-busca" aria-label="' + tx('Falar em vez de digitar') + '">' + ic('mic') + '</button>' : '') + '</form>' +
-      '<ul class="grade-mundos">' + D.mundos().map(function (m) {
-        return W.cartaoAssunto({ href: '#/mundo/' + m.id, nome: m.nome, sub: esc(m.pergunta), imagem: m.imagem, cor: m.cor, icone: m.icone }, { grande: true });
+      (voz ? '<button type="button" class="busca-mic" data-acao="ouvir-busca" aria-pressed="false" aria-label="' + tx('Falar em vez de digitar') + '">' + ic('mic', 24) + '</button>' : '') + '</form>' +
+      '<ul class="grade-universos grade-universos-explorar">' + D.mundos().map(function (m) {
+        return '<li>' + W.banner({ id: 'ex-m-' + m.id, cls: 'banner-universo', imagem: m.imagem, cor: m.cor, chapeu: esc(m.pergunta), titulo: esc(m.nome),
+          acoes: '<a class="botao botao-primario" href="#/mundo/' + m.id + '">' + tx('Explorar') + ic('arrow-right', 20) + '</a>' }) + '</li>';
       }).join('') + '</ul>' +
       W.chips(tx('Filtrar os assuntos'), FILTROS.map(function (f) { return [f[0], tx(f[1])]; }), b.filtro, 'filtro-explorar') +
       '<div id="resultados" aria-live="polite">' + resultadosExplorar() + '</div>' +
-      '<section aria-labelledby="t-ferr"><h2 class="t-secao" id="t-ferr">' + tx('Para relaxar') + '</h2><ul class="lista">' +
-      '<li class="item"><a class="item-link" href="#/sintonias">' + W.capaIcone('#34445D', 'audio-lines', 'capa-mini') + '<span class="item-txt"><span class="item-tit">' + tx('Sintonias') + '</span><span class="item-meta">' + tx('Sons da natureza e ambientes sonoros') + '</span></span></a></li>' +
-      '<li class="item"><a class="item-link" href="#/respirar">' + W.capaIcone('#3F7566', 'wind', 'capa-mini') + '<span class="item-txt"><span class="item-tit">' + tx('Respiração guiada') + '</span><span class="item-meta">' + tx('Ritmo suave, de 1 a 10 minutos') + '</span></span></a></li></ul></section></div>';
+      (sons.length ? W.carrossel('ex-sons', tx('Sons para relaxar'), sons.map(function (e) { return W.poster(e); }).join(''), { tipo: 'trilho-posters', verTodos: '#/categoria/sons-para-relaxar' }) : '') +
+      '<section aria-labelledby="t-ferr"><h2 class="t-secao" id="t-ferr">' + tx('Para relaxar agora') + '</h2><ul class="lista">' +
+      '<li class="item"><a class="item-link" href="#/sintonias">' + W.capaIcone('#1F4E5F', 'audio-lines', 'capa-mini') + '<span class="item-txt"><span class="item-tit">' + tx('Sintonias') + '</span><span class="item-meta">' + tx('Misture sons da natureza') + '</span></span></a></li>' +
+      '<li class="item"><a class="item-link" href="#/respirar">' + W.capaIcone('#1E6B5A', 'wind', 'capa-mini') + '<span class="item-txt"><span class="item-tit">' + tx('Respiração guiada') + '</span><span class="item-meta">' + tx('Ritmo suave, de 1 a 10 minutos') + '</span></span></a></li></ul></section></div>';
     return { html: h, aba: 'explorar', titulo: tx('nav.explorar') };
   }
 
@@ -50,8 +53,7 @@
   function mundo(id) {
     var m = D.mundo(id); if (!m) return SOMA.telas.naoEncontrado();
     var disp = D.doMundo(id).filter(function (e) { return e.disponivel; });
-    var h = W.barra('explorar') + '<div class="pagina"><div class="hero-foto">' + W.foto(m.imagem, { cor: m.cor, icone: m.icone, decorativa: true, cls: 'foto-hero', prioridade: true, sizes: '100vw' }) +
-      '<div class="hero-foto-txt"><p class="hero-pergunta">' + esc(m.pergunta) + '</p><h1 class="t-titulo">' + esc(m.nome) + '</h1><p class="texto-grande">' + esc(m.descricao) + '</p></div></div>' +
+    var h = W.barra('explorar') + '<div class="pagina">' + W.banner({ id: 'mundo-tit', h: 'h1', imagem: m.imagem, cor: m.cor, prioridade: true, chapeu: esc(m.pergunta), titulo: esc(m.nome), texto: esc(m.descricao) }) +
       '<ul class="grade-assuntos">' + D.categorias(id).map(cartaoCategoria).join('') + '</ul>';
     if (disp.length) h += '<section aria-labelledby="t-agora"><h2 class="t-secao" id="t-agora">' + tx('Para ouvir agora') + '</h2>' + W.lista(disp) + '</section>';
     h += '<div class="linha-botoes"><button class="botao botao-terciario" data-acao="compartilhar-rota" data-rota="mundo/' + id + '" data-titulo="' + esc(m.nome) + '">' + ic('share-2') + '<span>' + tx('Compartilhar') + '</span></button></div></div>';
@@ -64,15 +66,15 @@
     var c = D.categoria(id); if (!c) return SOMA.telas.naoEncontrado();
     var m = D.mundo(c.mundo), l = D.daCategoria(id), disp = l.filter(function (e) { return e.disponivel; }), prep = l.filter(function (e) { return !e.disponivel; });
     var js = D.jornadasDe(id), sub = D.categorias().filter(function (x) { return x.pai === id; });
-    var h = W.barra('categoria') + '<div class="pagina"><div class="hero-foto">' + W.foto(c.imagem, { cor: c.cor, icone: c.icone, decorativa: true, cls: 'foto-hero', prioridade: true, sizes: '100vw' }) +
-      '<div class="hero-foto-txt">' + (m ? '<p class="hero-pergunta"><a href="#/mundo/' + m.id + '">' + esc(m.nome) + '</a></p>' : '') + '<h1 class="t-titulo">' + esc(c.nome) + '</h1><p class="texto-grande">' + esc(c.descricao) + '</p></div></div>';
+    var h = W.barra('categoria') + '<div class="pagina">' + W.banner({ id: 'cat-tit', h: 'h1', imagem: c.imagem, cor: c.cor, prioridade: true, chapeu: m ? '<a href="#/mundo/' + m.id + '">' + esc(m.nome) + '</a>' : tx('Coleção'), titulo: esc(c.nome), texto: esc(c.descricao) });
     if (sub.length) h += '<section aria-labelledby="t-sub"><h2 class="t-secao" id="t-sub">' + tx('Assuntos dentro de') + ' ' + esc(c.nome) + '</h2><ul class="grade-assuntos">' + sub.map(cartaoCategoria).join('') + '</ul></section>';
-    if (disp.length) h += '<section aria-labelledby="t-agora"><h2 class="t-secao" id="t-agora">' + tx('Para ouvir agora') + '</h2>' + W.lista(disp) + '</section>';
+    if (disp.length && c.colecao) h += '<ul class="grade-posters">' + disp.map(function (e) { return W.poster(e); }).join('') + '</ul>';
+    else if (disp.length) h += '<section aria-labelledby="t-agora"><h2 class="t-secao" id="t-agora">' + tx('Para ouvir agora') + '</h2>' + W.lista(disp) + '</section>';
     else h += W.aviso('clock', tx('Os áudios deste assunto estão em produção.'), tx('Quando ficarem prontos, eles aparecem aqui. Enquanto isso, veja outros assuntos ou converse com o seu guia.'), 'aviso-breve') +
-      '<div class="linha-botoes"><a class="botao botao-secundario" href="#/explorar">' + ic('compass') + '<span>' + tx('Ver outros assuntos') + '</span></a>' + (SV.usuario.sessaoAtiva() ? '<a class="botao botao-terciario" href="#/guia">' + ic('message-circle') + '<span>' + tx('Conversar com meu guia') + '</span></a>' : '') + '</div>';
+      '<div class="linha-botoes"><a class="botao botao-secundario" href="#/explorar">' + ic('compass') + '<span>' + tx('Ver outros assuntos') + '</span></a><a class="botao botao-terciario" href="#/categoria/sons-para-relaxar">' + ic('audio-lines') + '<span>' + tx('Enquanto isso, sons para relaxar') + '</span></a>' + (SV.usuario.sessaoAtiva() ? '<a class="botao botao-terciario" href="#/guia">' + ic('message-circle') + '<span>' + tx('Conversar com meu guia') + '</span></a>' : '') + '</div>';
     if (js.length) h += '<section aria-labelledby="t-jor"><h2 class="t-secao" id="t-jor">' + tx('Jornadas') + '</h2><ul class="lista-jornadas">' + js.map(W.cartaoJornada).join('') + '</ul></section>';
     if (prep.length) h += '<section aria-labelledby="t-prep"><h2 class="t-secao" id="t-prep">' + tx('Em preparação') + '</h2>' + W.lista(prep) + '</section>';
-    if (c.id === 'corpo' || c.id === 'sono') h += '<section aria-labelledby="t-mais"><h2 class="t-secao" id="t-mais">' + tx('Também ajuda') + '</h2><ul class="lista">' +
+    if (c.id === 'corpo' || c.id === 'sono' || c.id === 'sons-para-relaxar') h += '<section aria-labelledby="t-mais"><h2 class="t-secao" id="t-mais">' + tx('Também ajuda') + '</h2><ul class="lista">' +
       '<li class="item"><a class="item-link" href="#/respirar">' + W.capaIcone('#3F7566', 'wind', 'capa-mini') + '<span class="item-txt"><span class="item-tit">' + tx('Respiração guiada') + '</span><span class="item-meta">' + tx('Ritmo suave, de 1 a 10 minutos') + '</span></span></a></li>' +
       '<li class="item"><a class="item-link" href="#/sintonias">' + W.capaIcone('#34445D', 'audio-lines', 'capa-mini') + '<span class="item-txt"><span class="item-tit">' + tx('Sintonias') + '</span><span class="item-meta">' + tx('Misture sons para relaxar') + '</span></span></a></li></ul></section>';
     h += '<div class="linha-botoes"><button class="botao botao-terciario" data-acao="compartilhar-rota" data-rota="categoria/' + id + '" data-titulo="' + esc(c.nome) + '">' + ic('share-2') + '<span>' + tx('Compartilhar este assunto') + '</span></button></div></div>';
@@ -135,14 +137,14 @@
   function jornadas() {
     var ini = SV.jornadas.iniciadas(), outras = D.jornadas().filter(function (j) { return ini.indexOf(j) < 0; });
     var h = W.barra() + '<div class="pagina"><h1 class="t-titulo">' + tx('Jornadas') + '</h1><p class="texto-grande">' + tx('Sequências de experiências para fazer no seu ritmo, sem prazo e sem etapa bloqueada.') + '</p>' +
-      (ini.length ? '<h2 class="t-secao">' + tx('Minhas jornadas') + '</h2><ul class="lista-jornadas">' + ini.map(W.cartaoJornada).join('') + '</ul>' : '') +
-      '<h2 class="t-secao">' + tx(ini.length ? 'Outras jornadas' : 'Todas as jornadas') + '</h2><ul class="lista-jornadas">' + outras.map(W.cartaoJornada).join('') + '</ul></div>';
+      (ini.length ? '<h2 class="t-secao">' + tx('Minhas jornadas') + '</h2><ul class="grade-posters">' + ini.map(W.posterJornada).join('') + '</ul>' : '') +
+      '<h2 class="t-secao">' + tx(ini.length ? 'Outras jornadas' : 'Todas as jornadas') + '</h2><ul class="grade-posters">' + outras.map(W.posterJornada).join('') + '</ul></div>';
     return { html: h, aba: 'jornadas', titulo: tx('Jornadas') };
   }
   function jornada(id) {
     var j = D.jornada(id); if (!j) return SOMA.telas.naoEncontrado();
     var g = SV.jornadas.resumo(j), mins = j.experiencias.reduce(function (a, x) { var e = D.exp(x); return a + ((e && e.duracao) || 0); }, 0);
-    var h = W.barra() + '<div class="pagina"><div class="hero">' + W.capaJornada(j, 'capa-hero') + '<div><p class="meta">' + tx('Jornada') + (j.duracaoDias ? ' · ' + j.duracaoDias + ' ' + tx('dias') : '') + (j.acesso === 'gratuito' ? ' · ' + tx('Livre') : '') + '</p><h1 class="t-titulo">' + esc(j.nome) + '</h1>' +
+    var h = W.barra() + '<div class="pagina"><div class="hero">' + W.capaJornada(j, 'capa-hero') + '<div><p class="meta">' + tx(j.tipo === 'relaxamento' ? 'Jornada de relaxamento' : 'Jornada') + (j.duracaoDias ? ' · ' + j.duracaoDias + ' ' + tx('dias') : '') + (j.acesso === 'gratuito' ? ' · ' + tx('Livre') : '') + '</p><h1 class="t-titulo">' + esc(j.nome) + '</h1>' +
       '<p class="texto-grande">' + esc(j.objetivo || j.descricao) + '</p></div></div>';
     if (!j.disponivel) return { html: h + '<div class="cartao aviso-prep"><p><strong>' + tx('Jornada em preparação.') + '</strong> ' + esc(j.descricao) + (j.planejadas ? ' ' + tx('Serão {n} etapas.', { n: j.planejadas }) : '') + '</p></div></div>', aba: 'jornadas', titulo: j.nome };
     h += '<p class="meta">' + g.total + ' ' + tx('experiências') + ' · ' + tx('cerca de') + ' ' + W.dur(mins) + ' ' + tx('no total · sem prazo: siga no seu ritmo') + '</p>';

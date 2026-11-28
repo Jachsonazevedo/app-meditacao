@@ -4,7 +4,7 @@
 *O conhecimento não deve ser um privilégio de quem sabe ler.*
 
 - Endereço: https://jachsonazevedo.github.io/app-meditacao/
-- Versão: **2.4.0** (28/11/2026)
+- Versão: **2.5.0** (28/11/2026)
 - Marca provisória: ver `docs/BRAND-CONFIG.md`.
 
 Site estático (HTML, CSS e JavaScript puro, sem framework, sem compilação, sem servidor), publicado pelo GitHub Pages e instalável como aplicativo (PWA). Organizado como um monólito modular em oito domínios.

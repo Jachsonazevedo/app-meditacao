@@ -7,7 +7,7 @@ SOMA.MARCA = {
   provisoria: true,                                   /* enquanto true, a marca não deve ser tratada como definitiva */
   nome: 'soma',                                       /* como aparece no logotipo (minúsculas) */
   nomeExibicao: 'SOMA',                               /* como aparece nos textos (use {marca} nos textos da interface) */
-  slogan: 'Veja. Escute. Aprenda. Evolua.',
+  slogan: 'Conhecimento para a vida.',
   conceito: 'Veja. Escute. Aprenda. Evolua.',
   frase: 'O conhecimento não deve ser um privilégio de quem sabe ler.',
   apresentacao: 'Um universo de conhecimento ao seu alcance.',
@@ -24,7 +24,7 @@ SOMA.MARCA = {
   imagemCompartilhamento: 'icones/icone-512.png',
 
   /* Cores institucionais usadas fora do CSS (barra do navegador, instalação). As cores da interface ficam em css/soma.css. */
-  cores: { barraClaro: '#132F29', barraEscuro: '#101F28', fundoInstalacao: '#101F28', destaque: '#CFB17C' },
+  cores: { barraClaro: '#0B1117', barraEscuro: '#0B1117', fundoInstalacao: '#0B1117', destaque: '#FFB82E' },
 
   /* Contato. Vazio = o app não mostra o canal. */
   contato: { email: '', whatsapp: '', site: '' },

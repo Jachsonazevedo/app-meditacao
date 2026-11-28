@@ -1,6 +1,6 @@
 # Plano de escalabilidade
 
-Versão 2.4.0 · 28/11/2026
+Versão 2.5.0 · 28/11/2026
 
 **Aviso:** os números de usuários abaixo são **metas de planejamento**, não capacidades comprovadas. O SOMA nunca passou por teste de carga. Nenhuma infraestrutura foi contratada. Nada neste documento deve ser lido como "o SOMA suporta X usuários".
 

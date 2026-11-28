@@ -18,12 +18,12 @@
       '<p class="texto2">' + tx('Perfil de visitante neste aparelho') + ' · ' + tx('Plano') + ' ' + esc(plano.nome) + '</p></div>' + W.botaoAjuda('perfil') + '</header>' +
       '<dl class="numeros"><div><dt>' + tx('Tempo ouvido') + '</dt><dd>' + W.horas(s.estatisticas.segundos) + '</dd></div><div><dt>' + tx('Experiências concluídas') + '</dt><dd>' + concl + '</dd></div>' +
       '<div><dt>' + tx('Jornadas iniciadas') + '</dt><dd>' + ini + '</dd></div></dl>' +
-      grupo(tx('Minha conta'), [['dados', 'user-round', tx('Meus dados'), tx('Nome, foto, telefone e proteção')], ['interesses', 'heart', tx('Meus interesses'), SV.usuario.interesses().length + ' ' + tx('assuntos escolhidos')],
-        ['assinatura', 'crown', tx('Minha assinatura'), tx('Plano') + ' ' + esc(plano.nome)], ['indique', 'gift', tx('Indique e ganhe'), tx('Em preparação')]]) +
+      grupo(tx('Minha conta'), [['dados', 'user-round', tx('Meus dados'), tx('Nome, foto e proteção')], ['interesses', 'heart', tx('Meus interesses'), SV.usuario.interesses().length + ' ' + tx('assuntos escolhidos')],
+        ['assinatura', 'crown', tx('Minha assinatura'), tx('Plano') + ' ' + esc(plano.nome)], ['indique', 'gift', tx('Indicar amigos'), tx('Compartilhar o {marca}')]]) +
       grupo(tx('Minhas coisas'), [['favoritos', 'heart', tx('Favoritos'), s.favoritos.length ? s.favoritos.length + ' ' + tx('salvos') : tx('Nenhum ainda')], ['continuar', 'circle-play', tx('Continuar ouvindo'), cont ? cont + ' ' + tx('em andamento') : tx('Nada pela metade')],
         ['historico', 'history', tx('Histórico'), s.historico.length ? tx('Últimas') + ' ' + Math.min(s.historico.length, 60) : tx('Ainda vazio')], ['listas', 'list', tx('Minhas listas'), s.listas.length ? s.listas.length + ' ' + tx(s.listas.length === 1 ? 'lista' : 'listas') : tx('Crie a sua sequência')],
         ['jornadas', 'route', tx('Minhas jornadas'), ini ? ini + ' ' + tx('iniciadas') : tx('Veja as jornadas')]]) +
-      grupo(tx('Preferências'), [['acessibilidade', 'accessibility', tx('Acessibilidade e aparência'), tx('Tamanho das letras, cores e ajuda falada')], ['audio', 'headphones', tx('Preferências de áudio'), tx('Velocidade e reprodução contínua')],
+      grupo(tx('Preferências'), [['acessibilidade', 'accessibility', tx('Letras, cores e acessibilidade'), tx('Tamanho das letras, tema e ajuda falada')], ['audio', 'headphones', tx('Preferências de áudio'), tx('Velocidade e reprodução contínua')],
         ['idioma', 'languages', tx('Idioma'), 'Português (Brasil)']]) +
       grupo(tx('Ajuda e privacidade'), [['ajuda', 'circle-help', tx('Ajuda'), tx('Como usar, apoio e instalação')], ['privacidade', 'shield-check', tx('Privacidade e meus dados'), tx('Ver, baixar e apagar os seus dados')]]) +
       '<div class="pilha-botoes sair-bloco"><button class="botao botao-secundario botao-cheio botao-sair" data-acao="sair">' + ic('log-out') + '<span>' + tx('Sair') + '</span></button></div></div>';
@@ -39,8 +39,7 @@
         '<input id="campo-nome" type="text" maxlength="24" autocomplete="given-name" value="' + esc(p.nome) + '" placeholder="' + tx('Seu primeiro nome') + '"><button class="botao botao-primario" type="submit">' + tx('Guardar') + '</button></form></section>' +
         '<section class="cartao bloco-form"><h2 class="t-cartao">' + tx('Foto') + '</h2><div class="form-linha">' + W.avatar('avatar-g') + '<div class="pilha-botoes"><button class="botao botao-secundario" data-acao="foto">' + ic('pencil') + '<span>' + tx(p.foto ? 'Trocar a foto' : 'Escolher uma foto') + '</span></button>' +
         (p.foto ? '<button class="botao botao-terciario" data-acao="tirar-foto">' + ic('trash-2') + '<span>' + tx('Tirar a foto') + '</span></button>' : '') + '</div></div></section>' +
-        '<section class="cartao bloco-form"><h2 class="t-cartao">' + tx('Telefone, e-mail e senha') + '</h2>' + W.aviso('clock', tx('Disponível quando as contas chegarem.'), tx('Hoje o seu perfil existe só neste aparelho, sem telefone, e-mail ou senha.'), 'aviso-breve') +
-        '<a class="botao botao-terciario" href="#/criar-conta">' + ic('user-plus') + '<span>' + tx('Ver como será a conta') + '</span></a></section>' +
+        '<section class="cartao bloco-form"><h2 class="t-cartao">' + tx('Onde ficam os seus dados') + '</h2><p class="texto2">' + tx('O seu perfil existe só neste aparelho e neste navegador. Se você limpar o navegador ou trocar de celular, ele não vai junto. Contas que funcionam em vários aparelhos estão em preparação.') + '</p></section>' +
         '<section class="cartao bloco-form"><h2 class="t-cartao">' + tx('Proteção com 4 números') + '</h2><p class="texto2">' + tx('Uma trava simples para outras pessoas não abrirem o seu perfil neste aparelho. Não é a senha de uma conta online e não protege contra quem conhece bem o aparelho.') + '</p>' +
         (p.pin ? '<div class="linha-botoes"><button class="botao botao-secundario" data-acao="pin-criar">' + tx('Trocar os números') + '</button><button class="botao botao-terciario" data-acao="pin-tirar">' + tx('Tirar a proteção') + '</button></div>'
           : '<button class="botao botao-secundario" data-acao="pin-criar">' + ic('lock') + '<span>' + tx('Criar a proteção') + '</span></button>') + '</section></div>';
@@ -58,7 +57,7 @@
             (preco ? '<p class="plano-preco">' + preco + ' ' + tx('por mês') + '</p>' : '') + '<ul class="passos">' + pl.beneficios.map(function (b) { return '<li>' + esc(tx(b)) + '</li>'; }).join('') + '</ul></li>';
         }).join('') + '</ul><p class="nota">' + tx('Quando houver planos pagos, as condições e os preços serão mostrados com clareza antes de qualquer cobrança. Nenhum cartão é pedido hoje.') + '</p></div>';
     } else if (sec === 'indique') {
-      t = tx('Indique e ganhe'); var cm = SV.indicacoes.comissao();
+      t = tx('Indicar amigos'); var cm = SV.indicacoes.comissao();
       h += '<div class="pagina"><h1 class="t-titulo">' + t + '</h1>' + W.aviso('clock', tx('Programa em preparação.'), tx('Ainda não existem links individuais, indicações registradas nem ganhos. Nada é pago hoje.'), 'aviso-breve') +
         '<h2 class="t-secao">' + tx('Como vai funcionar') + '</h2><ol class="passos"><li>' + tx('Você terá um link só seu.') + '</li><li>' + tx('Compartilha pelo WhatsApp ou pelas redes sociais.') + '</li>' +
         '<li>' + tx('Quando alguém assinar pelo seu link, você recebe uma parte do valor pago, enquanto a assinatura continuar.') + '</li><li>' + tx('Você acompanha as indicações e os pagamentos aqui.') + '</li></ol>' +

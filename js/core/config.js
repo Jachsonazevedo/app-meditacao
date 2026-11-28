@@ -2,7 +2,7 @@
    Marca: js/core/marca.js · Textos: dados/textos.pt-BR.js · Conteúdos: dados/catalogo.js */
 window.SOMA = window.SOMA || {};
 SOMA.CONFIG = {
-  versao: '2.4.0',
+  versao: '2.5.0',
   idioma: 'pt-BR',
   idiomas: [{ id: 'pt-BR', nome: 'Português (Brasil)', disponivel: true },
             { id: 'es', nome: 'Español', disponivel: false }, { id: 'en', nome: 'English', disponivel: false }],

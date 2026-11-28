@@ -1,6 +1,6 @@
 # Roteiro
 
-Versão 2.4.0 · 28/11/2026 · A ordem reflete dependências; nenhuma data é compromisso.
+Versão 2.5.0 · 28/11/2026 · A ordem reflete dependências; nenhuma data é compromisso.
 
 ## Feito
 
@@ -8,6 +8,7 @@ Versão 2.4.0 · 28/11/2026 · A ordem reflete dependências; nenhuma data é co
 |---|---|
 | 2.0 a 2.2 | Redesenho, entrada, identidade visual, 8 paisagens sonoras próprias |
 | 2.3 | Camada de serviços, catálogo estruturado, política de segurança, documentação técnica |
+| **2.5** | **SOMA Cinematic Experience:** paleta cinematográfica (#0B1117 e ouro #FFB82E), banner de cinema, carrosséis, pôsteres 2:3, cartões com o título sobre a foto, busca com microfone no topo, entrada com banner, "Sons para relaxar" como coleção própria, rádio com duração real, jornadas em pôster, Meu Manual com 13 dimensões e ditado por voz, guia com sugestões em imagem e "Ouvir", formulários de conta escondidos, Sair no menu lateral, imagens provisórias tiradas dos mockups (sem ampliar) |
 | **2.4** | **Fundação da plataforma global de conhecimento:** marca centralizada e provisória; 8 domínios (monólito modular); dois universos (Conheça-se / Descubra o mundo) com 37 categorias e sinônimos; nova entrada ("Descubra como você funciona…"); visitante com Entrar e Sair reais; telas de conta honestas (sem servidor); início com "Toque e fale", Minha rádio e 6 assuntos; Explorar com universos e filtros; categorias com estado vazio; Meu guia com aviso, cancelamento e privacidade; **Meu Manual**; jornadas com jornada de entrada; tocador com anterior/próxima, volume e 2x; perfil completo; Indique e ganhe e planos preparados; métricas sem dados pessoais; links de campanha; ajuda sonora; textos para tradução; registro e manifesto de imagens; 37 testes automáticos |
 
 ## Preparado (falta a outra ponta)

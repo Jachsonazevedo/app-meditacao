@@ -1,6 +1,6 @@
 # Segurança e privacidade
 
-Versão 2.4.0 · 28/11/2026 · Situações conforme a legenda de `ARCHITECTURE.md`.
+Versão 2.5.0 · 28/11/2026 · Situações conforme a legenda de `ARCHITECTURE.md`.
 
 ## 1. O que o SOMA é hoje, do ponto de vista de segurança
 
@@ -138,6 +138,13 @@ Este documento descreve a engenharia. A adequação jurídica (política de priv
 | Ferramentas de linha de comando (`ferramentas/`) | Rodam só na máquina do projeto; publicadas junto com o app, sem segredos | — |
 
 Dependem de servidor (não existem): verificação de telefone, recuperação de conta, troca de telefone, limite de tentativas no servidor, sessões, controle de acesso Premium, auditoria, área administrativa, rotação de credenciais, cópia de segurança dos dados das pessoas.
+
+
+## 8.1 O que mudou na 2.5
+
+- Os formulários de conta e de entrada com telefone saíram da interface. Nenhum campo de senha existe no app.
+- Meu Manual: o navegador avisa antes de fechar a página quando há anotações que só estão na memória (para não perder nada em silêncio).
+- O ditado por voz do Meu Manual usa o reconhecimento de voz do próprio navegador, com o mesmo aviso de primeira vez do microfone.
 
 ## 9. Como avisar sobre um problema de segurança
 

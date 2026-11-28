@@ -31,7 +31,7 @@ SOMA.TEXTOS = {
   /* Ajuda sonora: o que é lido quando a pessoa toca em "Ajuda" em cada tela essencial.
      São instruções do aplicativo, faladas pela voz do aparelho - não são conteúdos educativos. */
   'ajuda.boas-vindas': 'Esta é a porta de entrada do {marca}. Para começar sem cadastro, toque no botão dourado: Experimente grátis. Se você já usou neste aparelho, toque em Entrar, no alto da tela.',
-  'ajuda.inicio': 'Esta é a sua página inicial. Para pedir um assunto, toque no botão grande do microfone e fale. Se preferir, toque em Digitar. Mais abaixo estão a sua rádio e as categorias com fotos. Toque em uma foto para abrir o assunto. Os botões de baixo levam ao início, a explorar, ao seu guia e ao seu perfil.',
+  'ajuda.inicio': 'Esta é a sua página inicial. Para procurar um assunto, toque no microfone dourado, no campo de busca, e fale. Ou escreva no campo. Mais abaixo estão os assuntos com fotos: toque em uma foto para abrir. Depois vêm os seus universos, a sua rádio, as jornadas e os sons para relaxar. Os botões de baixo levam ao início, a explorar, ao seu guia e ao seu perfil.',
   'ajuda.explorar': 'Aqui estão todos os assuntos. Os dois cartões grandes separam o que fala de você e o que fala do mundo. Toque em uma foto para abrir o assunto. Para procurar, escreva no campo de busca ou toque no microfone.',
   'ajuda.categoria': 'Esta é a página de um assunto. Quando houver áudio, toque no botão de tocar ao lado do título. Para voltar, toque em Voltar, no alto da tela.',
   'ajuda.guia': 'Este é o seu guia. Escreva ou fale o que você quer aprender, e o guia mostra o que existe no aplicativo. Nesta versão ele funciona com regras simples e ainda não é uma inteligência artificial.',

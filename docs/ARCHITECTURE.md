@@ -1,6 +1,6 @@
 # Arquitetura
 
-Versão 2.4.0 · 28/11/2026 · Nome comercial provisório: SOMA (ver `BRAND-CONFIG.md`)
+Versão 2.5.0 · 28/11/2026 · Nome comercial provisório: SOMA (ver `BRAND-CONFIG.md`)
 
 Legenda usada em toda a documentação:
 
@@ -148,6 +148,12 @@ As rotas previstas da API, o modelo de dados (PostgreSQL) e a migração dos dad
 - Telefone com código do país (6 países na lista inicial).
 
 ## 6. Decisões registradas
+
+**Decisões da 2.5**
+
+- Formulários de criar conta e de entrar com telefone **escondidos**: não havia autenticação real. A rota `#/criar-conta` leva a "Acessar meu perfil". O contrato de autenticação continua pronto em `js/account/`.
+- "Sons para relaxar" é uma **coleção** fora das categorias de conhecimento, para não apresentar relaxamento como aula.
+- Imagens provisórias **recortadas dos mockups no tamanho original**, sem ampliação, marcadas como provisórias em `dados/imagens.js`. Componentes novos (banner, pôster, carrossel) em `js/experience/ui.js`.
 
 | Nº | Decisão | Motivo |
 |---|---|---|

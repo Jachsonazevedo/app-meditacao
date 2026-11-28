@@ -1,24 +1,41 @@
 # Design system
 
-Versão 2.4.0 · Tudo o que é visual sai de `css/soma.css`, em tokens. As telas usam classes e "papéis" de cor; nenhuma tela define cor própria (exceto a cor de cada categoria, que vem do catálogo).
+Versão 2.5.0 · Direção artística: **SOMA CINEMATIC EXPERIENCE** — "O fundo é o palco. As imagens são as protagonistas. O conhecimento é a experiência."
 
-Experiência buscada: premium, cinematográfica, humana, acolhedora, simples. Não hospitalar, não infantil, não mística.
+Tudo o que é visual sai de `css/soma.css`, em tokens (o bloco "2.5 - SOMA CINEMATIC EXPERIENCE", no fim do arquivo, prevalece sobre os anteriores). Nas áreas de descoberta, cerca de 75% da tela é imagem.
 
-## 1. Paleta institucional
+## 1. Paleta oficial
 
-| Nome | Cor | Uso principal |
+| Papel | Cor |
+|---|---|
+| Fundo principal | `#0B1117` |
+| Fundo secundário | `#101B2D` |
+| Superfícies | `#151B24` |
+| Superfícies elevadas | `#202936` |
+| Ouro principal (ação) | `#FFB82E` |
+| Ouro luminoso | `#FFD36B` |
+| Vermelho emocional | `#FF304F` |
+| Azul elétrico | `#168FFF` |
+| Verde vitalidade | `#20C997` |
+| Violeta descoberta | `#9568F5` |
+| Branco principal | `#F7F8FA` |
+| Texto secundário | `#B8C2D0` |
+| Bordas discretas | `#303947` |
+
+O tema escuro cinematográfico é o padrão para quem chega. O claro e o "igual ao do celular" continuam disponíveis, e a escolha salva é respeitada. O ouro é a assinatura e a cor de ação; vermelho, azul, verde e violeta ficam nas imagens e nas diferenciações.
+
+Contraste (WCAG 2.2 AA, calculado pela fórmula de luminância): branco sobre o fundo ≈ 18:1; texto secundário sobre o fundo ≈ 10:1; texto escuro sobre o botão ouro ≈ 11:1; ouro luminoso sobre o fundo ≈ 13:1.
+
+## 1.1 Componentes da 2.5 (`js/experience/ui.js`)
+
+| Componente | Função | Proporção |
 |---|---|---|
-| Azul abissal | `#101F28` | Fundo do tema escuro, texto do tema claro, botão dourado (texto) |
-| Verde floresta | `#132F29` | Cabeçalho, botão principal do tema claro |
-| Petróleo mineral | `#1D343D` | Cartões no tema escuro |
-| Superfícies secundárias | `#294550` | Botões do tocador, miniplayer no tema escuro |
-| Dourado sofisticado | `#CFB17C` | **Ações principais** (Experimente grátis, microfone, tocar), destaques — sem excesso |
-| Verde serenidade | `#86AE9C` | Bordas ativas e ícones no escuro |
-| Branco quente | `#F2F0E8` | Fundo do tema claro, texto do tema escuro |
-| Texto secundário | `#B8C8C8` | Texto de apoio sobre fundo escuro |
-| Bordas | `#355047` | Bordas de cartões no tema escuro (decorativas) |
-
-Temas: **escuro (padrão para quem chega)**, claro e "igual ao do celular". A escolha fica guardada. O tocador em tela cheia é sempre escuro. Fotos com cores naturais; o fundo escuro existe para valorizá-las.
+| `banner()` — HeroBanner | Imagem dominante, degradê localizado, título, texto e botões em HTML real (nunca texto dentro da imagem). No celular o texto fica embaixo; no computador, à esquerda | 16:9 (computador ≈ 2,4:1) |
+| `cartaoAssunto()` — CategoryCard | Foto com o nome sobre um degradê; nomes longos usam letra menor em vez de hífen | 4:3 |
+| `poster()` / `posterJornada()` — ContentPoster | Capa vertical com título, duração ou etapas e progresso real; botão de tocar só quando há áudio | 2:3 |
+| `carrossel()` | Lista horizontal rolável, com setas no computador, sem rotação automática | — |
+| Busca com microfone | Campo arredondado com o microfone dourado dentro | — |
+| Imagem provisória ausente | Degradê na cor do assunto, sem desenho no lugar da foto | — |
 
 ## 2. Papéis de cor (tokens)
 

@@ -10,6 +10,7 @@
   function mensagemHtml(m) {
     var h = '<li class="msg ' + (m.de === 'pessoa' ? 'msg-pessoa' : 'msg-guia') + (m.erro ? ' msg-erro' : '') + '">' + '<span class="sr">' + tx(m.de === 'pessoa' ? 'Você:' : 'Guia:') + ' </span>';
     if (m.texto) h += '<p>' + esc(m.texto) + '</p>';
+    if (m.de !== 'pessoa' && m.texto && SV.voz.falaDisponivel()) h += '<button class="ouvir-resposta" data-acao="guia-falar" data-valor="' + esc(m.texto) + '">' + ic('volume-2', 18) + '<span>' + tx('Ouvir') + '</span></button>';
     (m.cards || []).forEach(function (id) {
       var e = D.exp(id); if (!e) return;
       h += '<div class="msg-card">' + W.capaExp(e, 'capa-mini') + '<div class="item-txt"><a class="item-tit" href="#/experiencia/' + e.id + '">' + esc(e.titulo) + '</a><span class="item-meta">' + W.meta(e) + '</span></div>' +
@@ -21,9 +22,14 @@
   function opcoesHtml(c) { return c.opcoes.map(function (o) { return '<button class="chip" data-acao="guia-opcao" data-valor="' + esc(o) + '">' + esc(o) + '</button>'; }).join(''); }
   function guia() {
     var c = SOMA.ui.conversa, voz = SV.voz.reconhecimentoDisponivel(), demo = SOMA.guia.demonstracao();
-    var h = '<div class="pagina pagina-guia"><header class="guia-topo"><span class="guia-ic">' + W.simbolo(30) + '</span><div><h1 class="t-titulo">' + tx('nav.guia') + '</h1>' +
-      (demo ? '<span class="selo selo-demo">' + tx('Demonstração') + '</span>' : '') + '</div>' + W.botaoAjuda('guia') + '</header>' +
-      (demo ? W.aviso('info', tx('O guia inteligente ainda não está habilitado.'), tx('Nesta versão, o guia funciona com regras simples e só indica conteúdos que existem no {marca}. Ainda não é uma inteligência artificial.')) : '') +
+    var inicial = c.mensagens.length <= 1;
+    var h = '<div class="pagina pagina-guia"><header class="guia-topo"><span class="guia-ic">' + W.simbolo(30) + '</span><div><p class="meta">' + tx('nav.guia') + '</p><h1 class="t-titulo">' + tx('O que você quer aprender?') + '</h1></div>' + W.botaoAjuda('guia') + '</header>' +
+      (demo ? '<p class="nota guia-capacidade">' + ic('info', 18) + ' ' + tx('O guia encontra os assuntos e sons que existem no {marca}, com regras simples. O guia com inteligência artificial ainda não está habilitado.') + '</p>' : '') +
+      (inicial ? '<ul class="guia-sugestoes">' + [['Quero entender minha mente', 'mente'], ['Quero aprender a economizar dinheiro', 'dinheiro'], ['Quero conhecer o Japão', 'paises-culturas'], ['Quero fazer um bolo de chocolate', 'culinaria'],
+        ['Quero entender minhas emoções', 'emocoes'], ['Quero aprender sobre agricultura', 'agricultura'], ['Quero dormir melhor', 'sono'], ['Quero aprender matemática', 'matematica']].map(function (x) {
+          var cat = D.categoria(x[1]) || {};
+          return '<li><button class="sugestao" data-acao="guia-opcao" data-valor="' + esc(tx(x[0])) + '">' + W.foto(cat.imagem, { cor: cat.cor, decorativa: true, cls: 'sugestao-foto' }) + '<span>' + esc(tx(x[0])) + '</span></button></li>';
+        }).join('') + '</ul>' : '') +
       '<ol class="conversa" id="conversa" aria-live="polite">' + c.mensagens.map(mensagemHtml).join('') + '</ol>' +
       '<div class="pensando" id="pensando"' + (c.pensando ? '' : ' hidden') + '><span class="girando" aria-hidden="true"></span><span>' + tx('Procurando…') + '</span><button class="botao botao-terciario" data-acao="guia-cancelar">' + tx('Cancelar') + '</button></div>' +
       '<div class="respostas" id="respostas">' + opcoesHtml(c) + '</div>' +
@@ -47,7 +53,9 @@
   }
   function enviar(texto) {
     texto = String(texto || '').trim(); if (!texto || SOMA.ui.conversa.pensando) return;
-    var c = SOMA.ui.conversa; c.mensagens.push({ de: 'pessoa', texto: texto }); c.opcoes = []; c.pensando = true; pintar();
+    var c = SOMA.ui.conversa, eraInicio = c.mensagens.length <= 1; c.mensagens.push({ de: 'pessoa', texto: texto }); c.opcoes = []; c.pensando = true;
+    if (eraInicio) { var sg = document.querySelector('.guia-sugestoes'); if (sg) sg.remove(); }
+    pintar();
     SV.metricas.registrar('guia_mensagem');
     SOMA.guia.responder(texto).then(function (r) {
       c.pensando = false;
@@ -63,6 +71,7 @@
   SOMA.acoes.registrar({
     'guia-opcao': function (d) { enviar(d.valor); },
     'guia-cancelar': function () { SOMA.guia.cancelar(); },
+    'guia-falar': function (d) { SV.voz.falar(d.valor); },
     'guia-limpar': function () { SOMA.ui.guia.reiniciar(); SOMA.app.repintar(); SOMA.avisar(tx('Conversa apagada.')); },
     'guia-ouvir': function (d, b) {
       if (SV.voz.ouvindo()) { SV.voz.parar(); return; }

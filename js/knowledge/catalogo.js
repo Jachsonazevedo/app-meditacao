@@ -103,7 +103,9 @@
     categoriaDoUniverso: function (id) { return catPorId[U.tem(aliasUniverso, id) ? aliasUniverso[id] : id] || null; },
     categoriaDaArea: function (id) { return catPorId[U.tem(aliasArea, id) ? aliasArea[id] : id] || null; },
     mundos: function () { return C.mundos || []; },
-    categorias: function (mundo) { return (C.categorias || []).filter(function (c) { return !mundo || c.mundo === mundo; }); },
+    /* sem argumento: só as categorias de conhecimento (as coleções, como Sons para relaxar, ficam de fora) */
+    categorias: function (mundo) { return (C.categorias || []).filter(function (c) { return mundo ? c.mundo === mundo : !!c.mundo; }); },
+    colecoes: function () { return (C.categorias || []).filter(function (c) { return c.colecao; }); },
     paginaInicial: function () { return (C.paginaInicial || []).map(function (x) {
       var o = x.tipo === 'mundo' ? mundoPorId[x.id] : catPorId[x.id]; if (!o) return null;
       return { tipo: x.tipo, id: x.id, nome: x.nome || o.nome, icone: o.icone, cor: o.cor, imagem: x.imagem || o.imagem, href: (x.tipo === 'mundo' ? '#/mundo/' : '#/categoria/') + x.id };

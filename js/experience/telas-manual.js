@@ -20,9 +20,10 @@
   function manual(secao) {
     if (secao) return manualSecao(secao);
     var cont = MN.contagem(), todos = MN.todos();
-    var h = '<div class="pagina"><div class="titulo-linha"><h1 class="t-titulo">' + tx('nav.manual') + '</h1>' + W.botaoAjuda('manual') + '</div>' +
-      '<p class="texto-grande">' + tx('Ao aprender como as pessoas funcionam, você começa a perceber como você funciona. Anote aqui as suas descobertas.') + '</p>' +
-      '<button class="botao botao-primario botao-cheio botao-grande" data-acao="manual-novo">' + ic('square-pen') + '<span>' + tx('Registrar descoberta') + '</span></button>' + caixaPrivacidade() +
+    var h = '<div class="pagina"><div class="titulo-linha"><p class="meta">' + tx('nav.manual') + '</p>' + W.botaoAjuda('manual') + '</div>' +
+      W.banner({ id: 'manual-tit', h: 'h1', imagem: 'mundo-interior', cor: '#9568F5', chapeu: tx('Meu Manual'), titulo: tx('Descubra a pessoa que existe em você.'),
+        texto: tx('Ao aprender como as pessoas funcionam, você começa a compreender como você funciona.'),
+        acoes: '<button class="botao botao-primario" data-acao="manual-novo">' + ic('square-pen') + '<span>' + tx('Registrar descoberta') + '</span></button>' }) + caixaPrivacidade() +
       '<h2 class="t-secao">' + tx('Os assuntos do seu manual') + '</h2><ul class="grade-assuntos">' + D.manual().map(function (s) {
         var n = cont[s.id] || 0;
         return W.cartaoAssunto({ href: '#/manual/' + s.id, nome: s.nome, imagem: s.imagem, cor: '#1D343D', icone: s.icone, sub: n ? n + ' ' + tx(n === 1 ? 'anotação' : 'anotações') : tx('Nenhuma anotação') });
@@ -47,6 +48,7 @@
       '<label class="rotulo" for="manual-secao">' + tx('Assunto') + '</label><select id="manual-secao" class="campo-grande"><option value="">' + tx('Escolha um assunto') + '</option>' +
       D.manual().map(function (s) { return '<option value="' + s.id + '"' + (s.id === atual ? ' selected' : '') + '>' + esc(s.nome) + '</option>'; }).join('') + '</select><p class="erro" id="manual-secao-erro" role="alert"></p>' +
       '<label class="rotulo" for="manual-texto">' + tx('O que você descobriu?') + '</label><textarea id="manual-texto" class="campo-grande campo-texto" rows="6" maxlength="' + MN.limite + '">' + (r ? esc(r.texto) : '') + '</textarea>' +
+      (SV.voz.reconhecimentoDisponivel() ? '<button type="button" class="botao botao-terciario" data-acao="manual-ditar" aria-pressed="false">' + ic('mic') + '<span>' + tx('Falar em vez de escrever') + '</span></button>' : '') +
       '<p class="erro" id="manual-texto-erro" role="alert"></p><p class="nota">' + tx('Evite escrever informações que você não gostaria que outra pessoa deste aparelho lesse.') + '</p>' +
       '<button class="botao botao-primario botao-cheio" type="submit">' + tx(r ? 'Salvar alterações' : 'Salvar descoberta') + '</button></form>';
   }
@@ -82,7 +84,18 @@
       }
     },
     'manual-guarda-sim': function (d) { MN.definirGuarda(d.valor === 'sim'); SOMA.app.fecharFolha(); SOMA.app.repintar(); SOMA.avisar(tx(d.valor === 'sim' ? 'O Meu Manual agora fica guardado neste aparelho.' : 'O Meu Manual não fica mais guardado neste aparelho.')); },
+    'manual-ditar': function (d, b) {
+      if (SV.voz.ouvindo()) { SV.voz.parar(); return; }
+      SOMA.app.confirmarMicrofone(function () {
+        b.setAttribute('aria-pressed', 'true'); SOMA.avisar(tx('Pode falar. Estou ouvindo.'));
+        SV.voz.ouvir({ aoResultado: function (t) { var c = document.getElementById('manual-texto'); if (c) { c.value = (c.value ? c.value.replace(/\s*$/, ' ') : '') + t; c.focus(); } },
+          aoErro: function () { SOMA.avisar(tx('Não consegui ouvir. Você pode escrever.')); }, aoTerminar: function () { b.setAttribute('aria-pressed', 'false'); } });
+      });
+    },
     'manual-exportar': function () { SOMA.avisar(baixar('meu-manual.txt', MN.exportarTexto(), 'text/plain;charset=utf-8') ? tx('Arquivo criado: meu-manual.txt.') : tx('Não foi possível criar o arquivo neste navegador.')); }
+  });
+  window.addEventListener('beforeunload', function (ev) {
+    if (!MN.guardaNoAparelho() && MN.todos().length) { ev.preventDefault(); ev.returnValue = ''; }
   });
   SOMA.formularios.registrar({ 'manual-novo': function () { salvar(null); }, 'manual-editar:': function (f, v, tipo) { salvar(null, tipo.split(':')[1]); } });
 })();

@@ -1,6 +1,6 @@
 # Base de conhecimento e estrutura do catálogo
 
-Versão 2.4.0 · Esquema do catálogo: **3** · Arquivo: `dados/catalogo.js` (dados puros, no formato que uma API devolveria)
+Versão 2.5.0 · Esquema do catálogo: **3** · Arquivo: `dados/catalogo.js` (dados puros, no formato que uma API devolveria)
 
 As telas nunca leem o arquivo direto: usam `SOMA.servicos.catalogo`, que confere e completa cada item. **Incluir conteúdo não exige mexer em telas.** Nesta etapa só a estrutura foi preparada: nenhum conteúdo, roteiro, áudio ou metodologia foi criado.
 
@@ -30,6 +30,15 @@ Um conteúdo tem uma `categoria` principal e `categorias` relacionadas, inclusiv
 **Categoria:** `{ id, nome (1 a 3 palavras), mundo, descricao, icone, cor, imagem (id em dados/imagens.js), sinonimos: [...], pai }`. Os sinônimos (sem acento, minúsculos) alimentam "Toque e fale" e a busca: "quero fazer um bolo de chocolate" → Culinária.
 
 **Página inicial:** `paginaInicial` define os 6 cartões (Mente, Emoções, Dinheiro, Saúde, Culinária, O mundo).
+
+## 2.5 Coleção "Sons para relaxar" (desde a 2.5)
+
+Os 8 áudios reais (paisagens sonoras e músicas criadas pelo projeto) ficam na categoria `sons-para-relaxar`, marcada `colecao: true` e sem universo (`mundo: null`). Assim eles não contam como conteúdo de conhecimento nas outras categorias e não são apresentados como aula.
+
+- `catalogo.categorias()` devolve só as categorias de conhecimento; `catalogo.colecoes()` devolve as coleções.
+- Jornadas têm `tipo`: `aprendizagem` ou `relaxamento`, e `imagem` (id em `dados/imagens.js`, pasta `jornadas/`).
+- A jornada de entrada preparada passou a se chamar "Uma nova descoberta: você" (id `primeira-semana`, mantido para não perder progresso).
+- Meu Manual tem 13 seções: Minha mente, Minhas emoções, Meu corpo, Meus pensamentos, Meus padrões, Meus hábitos, Meus valores, Minhas crenças, Meus medos, Meus talentos, Minhas relações, Meu propósito e Minhas descobertas (esta mantida para não perder anotações antigas).
 
 ## 3. Experiência: campos
 

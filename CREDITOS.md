@@ -71,3 +71,8 @@ Não publicadas por falta de nitidez (recortes de 51 a 199 px de altura ampliado
 
 Nenhuma imagem, áudio, fonte ou biblioteca nova. Ícones novos da mesma coleção Lucide (licença ISC, acima). As imagens de assunto previstas estão listadas em `docs/IMAGE-MANIFEST.md`; cada uma terá a sua linha aqui quando for produzida, com a origem e a licença.
 Três imagens provisórias da 2.2 passaram a ilustrar categorias: `universo-mente.webp` (Mente), `universo-sabios.webp` (Filosofia), `universo-universo.webp` (Astronomia) e `universo-tranquilidade.webp` (Natureza).
+
+
+## Versão 2.5
+
+Imagens provisórias recortadas, no tamanho original e sem ampliação, dos mockups "SOMA Cinematic" gerados com o ChatGPT (OpenAI) e entregues pelo responsável do projeto em 28/11/2026: `banners/banner-inicio.webp`, `universos/mundo-interior.webp`, `universos/mundo-exterior.webp`, `boas-vindas/boas-vindas-casal.webp` e os 6 recortes de `categorias/` (mente, emoções, dinheiro, saúde, culinária e mundo). Serão substituídas pelas artes definitivas em alta resolução.

@@ -38,17 +38,54 @@
       return '<img class="foto ' + (o.cls || '') + '" src="' + esc(src) + '"' + (im.leve && !o.pequena ? ' srcset="' + esc(im.leve) + ' 480w, ' + esc(im.arquivo) + ' ' + (im.largura || 960) + 'w" sizes="' + (o.sizes || '(min-width: 900px) 30vw, 50vw') + '"' : '') +
         ' width="' + (im.largura || 960) + '" height="' + (im.altura || 720) + '" alt="' + esc(o.decorativa ? '' : im.alt || '') + '"' + (o.prioridade ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">';
     }
-    return '<span class="foto foto-provisoria ' + (o.cls || '') + '" style="--cor:' + esc(o.cor || '#3F7566') + '"' + (o.decorativa || !o.rotulo ? ' aria-hidden="true"' : ' role="img" aria-label="' + esc(o.rotulo) + '"') + '>' +
-      '<svg class="foto-fundo" viewBox="0 0 100 75" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="82" cy="14" r="12"/><circle cx="82" cy="14" r="24"/><circle cx="82" cy="14" r="38"/><circle cx="82" cy="14" r="54"/><circle cx="82" cy="14" r="72"/></svg>' +
-      SOMA.icone(o.icone || 'audio-lines', { tamanho: 48, traco: 1.5 }) + '</span>';
+    /* sem foto ainda: estado provisório discreto (cor do assunto em degradê), nunca um desenho no lugar da foto */
+    return '<span class="foto foto-provisoria ' + (o.cls || '') + '" style="--cor:' + esc(o.cor || '#20C997') + '"' + (o.decorativa || !o.rotulo ? ' aria-hidden="true"' : ' role="img" aria-label="' + esc(o.rotulo) + '"') + '></span>';
   }
-  /* cartão de assunto: imagem grande + título curto. A imagem apresenta o assunto; o texto complementa. */
+  var longo = function (n) { return String(n).length > 12 ? ' nome-longo' : ''; };
+  /* cartão de assunto (4:3): a imagem domina; o título fica sobre um degradê, em texto de verdade */
   function cartaoAssunto(a, o) {
     o = o || {};
-    return '<li><a class="cartao-assunto' + (o.grande ? ' grande' : '') + '" href="' + esc(a.href) + '"' + (a.metrica ? ' data-metrica="' + esc(a.metrica) + '"' : '') + '>' +
+    return '<li><a class="cartao-assunto' + (o.grande ? ' grande' : '') + '" href="' + esc(a.href) + '">' +
       foto(a.imagem, { cor: a.cor, icone: a.icone, decorativa: true, cls: 'foto-assunto', sizes: o.grande ? '(min-width: 900px) 40vw, 90vw' : '(min-width: 900px) 20vw, 45vw' }) +
-      '<span class="assunto-txt"><span class="assunto-nome">' + esc(a.nome) + '</span>' + (a.sub ? '<span class="assunto-sub">' + a.sub + '</span>' : '') + (a.selo || '') + '</span></a></li>';
+      '<span class="assunto-txt"><span class="assunto-nome' + longo(a.nome) + '">' + esc(a.nome) + '</span>' + (a.sub ? '<span class="assunto-sub">' + a.sub + '</span>' : '') + (a.selo || '') + '</span></a></li>';
   }
+  /* banner cinematográfico (HeroBanner): imagem dominante, degradê localizado e texto/botões em HTML */
+  function banner(b) {
+    return '<section class="banner' + (b.cls ? ' ' + b.cls : '') + '" aria-labelledby="' + b.id + '">' +
+      foto(b.imagem, { cor: b.cor || '#1A2B45', decorativa: true, cls: 'banner-foto', prioridade: !!b.prioridade, sizes: '100vw' }) +
+      '<div class="banner-txt">' + (b.chapeu ? '<p class="banner-chapeu">' + b.chapeu + '</p>' : '') + '<' + (b.h || 'h2') + ' class="banner-titulo" id="' + b.id + '">' + b.titulo + '</' + (b.h || 'h2') + '>' +
+      (b.texto ? '<p class="banner-texto">' + b.texto + '</p>' : '') + (b.acoes ? '<div class="banner-acoes">' + b.acoes + '</div>' : '') + '</div></section>';
+  }
+  /* pôster 2:3 (ContentPoster) de uma experiência; só mostra "tocar" quando existe áudio */
+  function poster(e, o) {
+    o = o || {}; var im = D.imagemDe(e), c = D.categoria(e.categoria) || {};
+    return '<li class="poster-item"><div class="poster">' + '<a class="poster-link" href="#/experiencia/' + e.id + '">' +
+      (im ? foto(im, { decorativa: true, cls: 'poster-foto', sizes: '(min-width: 900px) 15vw, 40vw' }) : '<span class="poster-foto foto-provisoria" style="--cor:' + esc(D.corDe(e)) + '" aria-hidden="true">' + SOMA.icone(e.icone || 'audio-lines', { tamanho: 40, traco: 1.4 }) + '</span>') +
+      '<span class="poster-txt"><span class="poster-titulo">' + esc(e.titulo) + '</span><span class="poster-meta">' + (e.disponivel ? W_dur(e.duracao) : tx('Em breve')) + '</span></span></a>' +
+      (e.disponivel ? '<button class="poster-tocar" data-acao="tocar" data-id="' + e.id + '"' + (o.fila ? ' data-fila="' + o.fila + '"' : '') + ' aria-label="' + esc(tx('Ouvir') + ' ' + e.titulo) + '">' + ic('play', 22) + '</button>' : '') + '</div></li>';
+  }
+  /* pôster 2:3 de uma jornada, com progresso real */
+  function posterJornada(j) {
+    var g = SOMA.servicos.jornadas.resumo(j), im = D.imagem(j.imagem) || (j.disponivel && D.capasPadrao().jornada ? { arquivo: D.capasPadrao().jornada, largura: 480, altura: 480, alt: '' } : null), c = D.categoria(j.categoria) || {};
+    var mins = j.experiencias.reduce(function (a, id) { var e = D.exp(id); return a + ((e && e.duracao) || 0); }, 0);
+    return '<li class="poster-item"><a class="poster poster-link" href="#/jornada/' + j.id + '">' +
+      (im ? foto(im, { decorativa: true, cls: 'poster-foto', sizes: '(min-width: 900px) 15vw, 40vw' }) : '<span class="poster-foto foto-provisoria" style="--cor:' + esc(c.cor || '#9568F5') + '" aria-hidden="true"></span>') +
+      '<span class="poster-selo">' + tx(j.tipo === 'relaxamento' ? 'Relaxamento' : 'Jornada') + '</span>' +
+      '<span class="poster-txt"><span class="poster-titulo">' + esc(j.nome) + '</span><span class="poster-meta">' +
+      (j.disponivel ? g.total + ' ' + tx('etapas') + ' · ' + W_dur(mins) : (j.duracaoDias ? j.duracaoDias + ' ' + tx('dias') + ' · ' : '') + tx('Em breve')) + '</span>' +
+      (g.p ? barraProgresso(g.pct, g.feitas + ' de ' + g.total + ' concluídas') : '') + '</span></a></li>';
+  }
+  /* carrossel horizontal acessível: lista rolável, com botões no computador; sem rotação automática */
+  function carrossel(id, titulo, itens, o) {
+    o = o || {};
+    if (!itens) return '';
+    return '<section class="carrossel" aria-labelledby="' + id + '"><div class="secao-cab"><h2 class="t-secao" id="' + id + '">' + titulo + '</h2>' +
+      (o.verTodos ? '<a class="link-ver" href="' + o.verTodos + '">' + tx('Ver todos') + ic('chevron-right', 20) + '</a>' : '') +
+      '<span class="carrossel-botoes"><button class="botao-icone carrossel-seta" data-acao="carrossel" data-alvo="' + id + '-trilho" data-dir="-1" aria-label="' + tx('Voltar a lista') + '">' + ic('chevron-left', 22) + '</button>' +
+      '<button class="botao-icone carrossel-seta" data-acao="carrossel" data-alvo="' + id + '-trilho" data-dir="1" aria-label="' + tx('Avançar a lista') + '">' + ic('chevron-right', 22) + '</button></span></div>' +
+      '<ul class="trilho ' + (o.tipo || '') + '" id="' + id + '-trilho">' + itens + '</ul></section>';
+  }
+  var W_dur = function (s) { if (!s) return ''; return Math.max(1, Math.round(s / 60)) + ' min'; };
 
   /* ---------------- peças ---------------- */
   function seloPrep(t) { return '<span class="selo selo-prep">' + ic('clock', 16) + esc(t || tx('selo.emPreparacao')) + '</span>'; }
@@ -57,10 +94,10 @@
     if (e.capa) return '<img class="capa ' + (cls || '') + '" src="' + esc(e.capa) + '" alt="" loading="lazy">';
     var im = D.imagemDe(e);
     if (im) return '<img class="capa ' + (cls || '') + '" src="' + esc(im.leve || im.arquivo) + '" alt="" loading="lazy" decoding="async">';
-    return '<span class="capa ' + (cls || '') + '" style="--cor:' + D.corDe(e) + '" aria-hidden="true"><svg class="capa-fundo" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><circle cx="80" cy="20" r="14"/><circle cx="80" cy="20" r="28"/><circle cx="80" cy="20" r="42"/><circle cx="80" cy="20" r="58"/></svg>' + SOMA.icone(e.icone || 'audio-lines', { tamanho: 48, traco: 1.6 }) + '</span>';
+    return '<span class="capa foto-provisoria ' + (cls || '') + '" style="--cor:' + D.corDe(e) + '" aria-hidden="true">' + SOMA.icone(e.icone || 'audio-lines', { tamanho: 40, traco: 1.4 }) + '</span>';
   }
   function capaIcone(cor, icone, cls) {
-    return '<span class="capa ' + (cls || '') + '" style="--cor:' + esc(cor) + '" aria-hidden="true"><svg class="capa-fundo" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><circle cx="80" cy="20" r="14"/><circle cx="80" cy="20" r="28"/><circle cx="80" cy="20" r="42"/><circle cx="80" cy="20" r="58"/></svg>' + SOMA.icone(icone, { tamanho: 48, traco: 1.6 }) + '</span>';
+    return '<span class="capa foto-provisoria ' + (cls || '') + '" style="--cor:' + esc(cor) + '" aria-hidden="true">' + SOMA.icone(icone, { tamanho: 40, traco: 1.4 }) + '</span>';
   }
   function meta(e) { return e.disponivel ? esc(formato(e)) + ' · ' + dur(e.duracao) : esc(formato(e)) + ' · ' + seloPrep(); }
   function item(e, o) {
@@ -94,7 +131,7 @@
     return '<div class="progresso" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(rotulo) + '"><i style="width:' + pct + '%"></i></div>';
   }
   function capaJornada(j, cls) {
-    var f = j.capa || (j.disponivel && D.capasPadrao().jornada);
+    var im = D.imagem(j.imagem), f = j.capa || (im && im.arquivo) || (j.disponivel && D.capasPadrao().jornada);
     var c = D.categoria(j.categoria);
     return f ? '<img class="capa ' + cls + '" src="' + esc(f) + '" width="480" height="480" alt="" loading="lazy" decoding="async">' : capaIcone(c ? c.cor : '#3F7566', j.icone || 'route', cls);
   }
@@ -133,7 +170,7 @@
 
   SOMA.ui = SOMA.ui || {};
   SOMA.ui.util = { esc: esc, ic: ic, tx: tx, mmss: mmss, dur: dur, horas: horas, formato: formato, simbolo: simbolo, logo: logo, foto: foto, cartaoAssunto: cartaoAssunto,
-    seloPrep: seloPrep, seloBreve: seloBreve, capaExp: capaExp, capaIcone: capaIcone, capa: capaIcone, meta: meta, item: item, lista: lista, vazio: vazio, barra: barra,
+    seloPrep: seloPrep, seloBreve: seloBreve, banner: banner, poster: poster, posterJornada: posterJornada, carrossel: carrossel, capaExp: capaExp, capaIcone: capaIcone, capa: capaIcone, meta: meta, item: item, lista: lista, vazio: vazio, barra: barra,
     botaoAjuda: botaoAjuda, avatar: avatar, barraProgresso: barraProgresso, capaJornada: capaJornada, cartaoJornada: cartaoJornada, chips: chips, radio: radio,
     interruptor: interruptor, aviso: aviso, momento: parteDoDia, quando: quando, progressoJornada: function (j) { return SV.jornadas.resumo(j); } };
 })();

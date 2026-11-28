@@ -46,7 +46,7 @@
       return '<li><a class="aba" href="' + a[3] + '"' + (aba === a[0] ? ' aria-current="page"' : '') + '>' + ic(a[2], 26) + '<span>' + tx(a[1]) + '</span></a></li>';
     }).join('') + '</ul><ul class="nav-lateral">' + LATERAL.map(function (a) {
       return '<li><a class="aba" href="' + a[3] + '"' + (aba === a[0] ? ' aria-current="page"' : '') + (lado ? ' title="' + esc(tx(a[1])) + '"' : '') + '>' + ic(a[2], 24) + '<span class="aba-txt">' + tx(a[1]) + '</span></a></li>';
-    }).join('') + '</ul><button class="botao-recolher" data-acao="recolher-lateral" aria-expanded="' + !lado + '">' + ic(lado ? 'chevrons-right' : 'chevrons-left', 22) + '<span class="aba-txt">' + tx(lado ? 'Abrir o menu' : 'Recolher o menu') + '</span></button>';
+    }).join('') + '<li><button class="aba aba-sair" data-acao="sair"' + (lado ? ' title="' + esc(tx('Sair')) + '"' : '') + '>' + ic('log-out', 24) + '<span class="aba-txt">' + tx('Sair') + '</span></button></li></ul><button class="botao-recolher" data-acao="recolher-lateral" aria-expanded="' + !lado + '">' + ic(lado ? 'chevrons-right' : 'chevrons-left', 22) + '<span class="aba-txt">' + tx(lado ? 'Abrir o menu' : 'Recolher o menu') + '</span></button>';
   }
 
   /* ---------------- rotas ---------------- */

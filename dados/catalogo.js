@@ -732,6 +732,32 @@ SOMA.CATALOGO = {
     "direitos"
    ],
    "pai": null
+  },
+  {
+   "id": "sons-para-relaxar",
+   "nome": "Sons para relaxar",
+   "mundo": null,
+   "colecao": true,
+   "descricao": "Paisagens sonoras e músicas criadas pelo SOMA para descansar e acalmar. Não são aulas.",
+   "icone": "audio-lines",
+   "cor": "#1F4E5F",
+   "imagem": "cat-sons-para-relaxar",
+   "sinonimos": [
+    "relaxar",
+    "relaxamento",
+    "sons",
+    "som",
+    "sons da natureza",
+    "chuva",
+    "mar",
+    "floresta",
+    "cachoeira",
+    "musica",
+    "acalmar",
+    "calma",
+    "tranquilidade"
+   ],
+   "pai": null
   }
  ],
  "paginaInicial": [
@@ -809,6 +835,12 @@ SOMA.CATALOGO = {
    "imagem": "manual-corpo"
   },
   {
+   "id": "pensamentos",
+   "nome": "Meus pensamentos",
+   "icone": "lightbulb",
+   "imagem": "manual-pensamentos"
+  },
+  {
    "id": "padroes",
    "nome": "Meus padrões",
    "icone": "repeat",
@@ -827,10 +859,10 @@ SOMA.CATALOGO = {
    "imagem": "manual-valores"
   },
   {
-   "id": "relacoes",
-   "nome": "Minhas relações",
-   "icone": "users",
-   "imagem": "manual-relacoes"
+   "id": "crencas",
+   "nome": "Minhas crenças",
+   "icone": "key-round",
+   "imagem": "manual-crencas"
   },
   {
    "id": "medos",
@@ -843,6 +875,12 @@ SOMA.CATALOGO = {
    "nome": "Meus talentos",
    "icone": "star",
    "imagem": "manual-talentos"
+  },
+  {
+   "id": "relacoes",
+   "nome": "Minhas relações",
+   "icone": "users",
+   "imagem": "manual-relacoes"
   },
   {
    "id": "proposito",
@@ -1134,10 +1172,8 @@ SOMA.CATALOGO = {
    "descricao": "Tambor que desacelera aos poucos e água corrente. Respire junto com o ritmo.",
    "sobre": "Composição original do SOMA. O tambor começa rápido, a 84 batidas por minuto, e desacelera até 54. A harmonia sai do tom menor e termina no maior, com uma flauta. Esta é a versão só com música; a versão narrada está em preparação.",
    "objetivo": "Desacelerar o corpo junto com a música.",
-   "categoria": "corpo",
-   "categorias": [
-    "emocoes"
-   ],
+   "categoria": "sons-para-relaxar",
+   "categorias": [],
    "formato": "sintonias",
    "necessidades": [
     "acalmar",
@@ -1182,7 +1218,7 @@ SOMA.CATALOGO = {
    "descricao": "Percussão suave, a 60 batidas por minuto, sobre um som grave e contínuo.",
    "sobre": "Um tambor grave que bate como um coração em repouso: uma batida forte e outra mais leve logo depois. A faixa emenda o fim no começo, para você ouvir pelo tempo que quiser.",
    "objetivo": "Respirar no ritmo do tambor.",
-   "categoria": "corpo",
+   "categoria": "sons-para-relaxar",
    "categorias": [],
    "formato": "sintonias",
    "necessidades": [
@@ -1224,7 +1260,7 @@ SOMA.CATALOGO = {
    "descricao": "Brisa nas folhas e pássaros despertando. Para começar o dia com leveza.",
    "sobre": "Paisagem sonora criada pelo SOMA: vento suave entre as árvores e cantos de pássaros vindos de lugares diferentes. Repete sem emenda, pelo tempo que você quiser.",
    "objetivo": "Começar o dia com calma.",
-   "categoria": "natureza",
+   "categoria": "sons-para-relaxar",
    "categorias": [],
    "formato": "sintonias",
    "necessidades": [
@@ -1264,7 +1300,7 @@ SOMA.CATALOGO = {
    "descricao": "Arranjo livre e lento, inspirado na obra de Johann Sebastian Bach. Uma nota de cada vez.",
    "sobre": "Arranjo feito pelo SOMA a partir dos primeiros compassos do Prelúdio em dó maior, de Bach, tocados bem devagar, com som de cordas dedilhadas.",
    "objetivo": "Um fundo sereno para pensar, ler ou descansar.",
-   "categoria": "mente",
+   "categoria": "sons-para-relaxar",
    "categorias": [],
    "formato": "sintonias",
    "necessidades": [
@@ -1307,7 +1343,7 @@ SOMA.CATALOGO = {
    "descricao": "Água caindo sem parar. Um som uniforme que encobre os ruídos em volta.",
    "sobre": "Som contínuo de queda d’água, com um grave profundo. Por ser uniforme, ajuda a encobrir barulhos do ambiente.",
    "objetivo": "Criar um ambiente sonoro estável.",
-   "categoria": "natureza",
+   "categoria": "sons-para-relaxar",
    "categorias": [],
    "formato": "sintonias",
    "necessidades": [
@@ -1346,10 +1382,8 @@ SOMA.CATALOGO = {
    "descricao": "Ondas que chegam e recuam devagar, em média uma a cada dez segundos.",
    "sobre": "Ondas longas, com a espuma chegando logo depois. O ritmo lento combina com uma respiração tranquila.",
    "objetivo": "Desacelerar no fim do dia.",
-   "categoria": "natureza",
-   "categorias": [
-    "sono"
-   ],
+   "categoria": "sons-para-relaxar",
+   "categorias": [],
    "formato": "sintonias",
    "necessidades": [
     "acalmar",
@@ -1389,10 +1423,8 @@ SOMA.CATALOGO = {
    "descricao": "Chuva constante, com gotas por perto e sem trovões. Para descansar ou adormecer.",
    "sobre": "Chuva contínua, com gotas próximas e chuva ao longe. Use o temporizador para que o som pare sozinho.",
    "objetivo": "Descansar e adormecer.",
-   "categoria": "sono",
-   "categorias": [
-    "natureza"
-   ],
+   "categoria": "sons-para-relaxar",
+   "categorias": [],
    "formato": "sintonias",
    "necessidades": [
     "dormir",
@@ -1431,10 +1463,8 @@ SOMA.CATALOGO = {
    "descricao": "Acordes amplos e lentos, com brilhos de vez em quando. Para desacelerar à noite.",
    "sobre": "Paisagem sonora espacial: acordes que se cruzam devagar e pequenos brilhos, como estrelas aparecendo.",
    "objetivo": "Desligar o dia antes de dormir.",
-   "categoria": "astronomia",
-   "categorias": [
-    "sono"
-   ],
+   "categoria": "sons-para-relaxar",
+   "categorias": [],
    "formato": "sintonias",
    "necessidades": [
     "dormir",
@@ -1779,10 +1809,11 @@ SOMA.CATALOGO = {
  "jornadas": [
   {
    "id": "primeiros-passos",
+  "imagem": "jornada-primeiros-passos",
    "nome": "Primeiros passos no SOMA",
-   "descricao": "Cinco experiências sonoras para conhecer o aplicativo e descobrir o que acalma você.",
+   "descricao": "Cinco sons para relaxar, um por dia ou no seu ritmo. É uma jornada de relaxamento, não de aprendizagem.",
    "objetivo": "Experimentar os sons do SOMA, um por dia ou no seu ritmo.",
-   "categoria": "corpo",
+   "categoria": "sons-para-relaxar",
    "icone": "route",
    "capa": null,
    "disponivel": true,
@@ -1792,7 +1823,8 @@ SOMA.CATALOGO = {
     "floresta-ao-amanhecer",
     "preludio-em-do-maior",
     "ceu-estrelado"
-   ]
+   ],
+   "tipo": "relaxamento"
   },
   {
    "id": "sete-manhas",
@@ -1802,7 +1834,8 @@ SOMA.CATALOGO = {
    "icone": "sunrise",
    "disponivel": false,
    "planejadas": 7,
-   "experiencias": []
+   "experiencias": [],
+   "tipo": "aprendizagem"
   },
   {
    "id": "conversas-com-pensadores",
@@ -1812,7 +1845,8 @@ SOMA.CATALOGO = {
    "icone": "book-open",
    "disponivel": false,
    "planejadas": 14,
-   "experiencias": []
+   "experiencias": [],
+   "tipo": "aprendizagem"
   },
   {
    "id": "relacao-com-dinheiro",
@@ -1822,12 +1856,14 @@ SOMA.CATALOGO = {
    "icone": "sprout",
    "disponivel": false,
    "planejadas": 21,
-   "experiencias": []
+   "experiencias": [],
+   "tipo": "aprendizagem"
   },
   {
    "id": "primeira-semana",
-   "nome": "Primeira semana de descobertas",
-   "descricao": "Sete dias para conhecer como você funciona e como o mundo funciona, um passo por dia.",
+  "imagem": "jornada-nova-descoberta",
+   "nome": "Uma nova descoberta: você",
+   "descricao": "A primeira jornada gratuita de autoconhecimento, em sete dias. Em preparação.",
    "objetivo": "Começar a aprender pelo som, no seu ritmo.",
    "categoria": "desenvolvimento",
    "icone": "sunrise",
@@ -1838,7 +1874,8 @@ SOMA.CATALOGO = {
    "duracaoDias": 7,
    "planejadas": 7,
    "experiencias": [],
-   "etapas": []
+   "etapas": [],
+   "tipo": "aprendizagem"
   }
  ]
 };
