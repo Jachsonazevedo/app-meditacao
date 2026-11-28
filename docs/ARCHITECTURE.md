@@ -1,266 +1,163 @@
-# SOMA — Arquitetura
+# Arquitetura
 
-Versão 2.3.0 · 27/11/2026
+Versão 2.4.0 · 28/11/2026 · Nome comercial provisório: SOMA (ver `BRAND-CONFIG.md`)
 
-Este documento separa **o que existe e funciona hoje** do **que está planejado**. Onde aparece "futuro" ou "planejado", nada foi construído nem contratado.
-
-Legenda usada em todos os documentos:
+Legenda usada em toda a documentação:
 
 | Situação | Significado |
 |---|---|
 | **Implementado e testado** | Está no app e foi verificado (ver `TEST-REPORT.md`) |
-| **Implementado, não testado** | Está no código, mas depende de algo que ainda não existe para ser verificado |
-| **Preparado** | O lugar está pronto na arquitetura; falta construir a outra ponta |
+| **Implementado, não integralmente testado** | Está no código; falta verificar em aparelho real ou depende de algo que não existe |
+| **Preparado para integração** | O lugar está pronto; falta construir a outra ponta (servidor, conteúdo, imagem) |
 | **Planejado** | Só no papel |
 
----
+## 1. Princípios
 
-## 1. Princípio
+- **Começar pequeno, pensar grande.** Site estático (HTML, CSS e JavaScript puro), sem framework, sem etapa de compilação e sem servidor, publicado no GitHub Pages e instalável (PWA). Nenhuma dependência externa em tempo de execução.
+- **Monólito modular.** Um único app, dividido em oito domínios com responsabilidades claras. Nada de microsserviços.
+- **A complexidade fica na engenharia; a simplicidade, para a pessoa.**
+- **Nada de fachada.** O que não existe aparece como "em preparação" ou "em breve", nunca simulado.
 
-Começar simples, mas nascer preparado para crescer. O SOMA é hoje um site estático (HTML, CSS e JavaScript puro, sem framework, sem etapa de compilação e sem servidor), publicado no GitHub Pages e instalável como aplicativo (PWA). Não há dependência externa em tempo de execução: fonte, ícones, imagens e áudios são servidos do próprio site.
+## 2. Domínios
 
-Duas áreas, com fronteira clara:
+| Domínio | Pasta | Arquivos | Responsabilidade |
+|---|---|---|---|
+| **Core** | `js/core/` | `marca.js`, `config.js`, `icones.js`, `nucleo.js`, `armazenamento.js`, `aparencia.js` | Marca, configurações, rede (`pedir`), eventos técnicos, persistência local, utilidades |
+| **Knowledge** | `js/knowledge/` + `dados/` | `catalogo.js`; `dados/catalogo.js`, `dados/imagens.js`, `dados/imagens-disponiveis.js` | Base de conhecimento: universos, categorias, experiências, jornadas, entidades, imagens |
+| **Method** | `js/method/` | `progresso.js`, `manual.js` | Histórico, posições, conclusões, favoritos, jornadas, listas, Meu Manual |
+| **Audio** | `js/audio/` | `midia.js`, `player.js`, `player-ui.js`, `som.js` | Origem dos arquivos, serviço central de reprodução, tocador, sons gerados |
+| **Intelligence** | `js/intelligence/` | `busca.js`, `recomendacoes.js`, `guia.js`, `ia.js`, `voz.js` | Pedidos em linguagem simples, rádio e recomendações, guia, adaptador de IA, voz |
+| **Account** | `js/account/` | `conta.js` | Perfil, sessão (entrar/sair), preferências, contrato de autenticação, telefone, planos e permissões |
+| **Growth** | `js/growth/` | `metricas.js`, `compartilhar.js` | Métricas sem dados pessoais, links, origem de campanha, indicações (inativo) |
+| **Experience** | `js/experience/` + `css/` + `dados/textos.pt-BR.js` | `ui.js`, `telas-*.js`, `app.js`; `css/soma.css` | Telas, navegação, design system, acessibilidade, textos |
 
-- **Engenharia SOMA** (este repositório): interface, navegação, player, armazenamento, segurança, distribuição, integrações.
-- **Inteligência SOMA** (etapa futura, fora deste repositório público): metodologia, roteiros, regras de personalização, agente, experiências sonoras. Entra no app por três portas já definidas: o catálogo, o serviço de recomendações e o serviço do guia.
+Ordem de carga (cada arquivo depende só dos anteriores; não há dependência circular): ver a lista de `<script>` no `index.html`.
 
-## 2. Arquitetura atual (implementada e testada)
+### 2.1 Como os domínios conversam
 
 ```mermaid
-flowchart TD
-  subgraph Interface
-    T[js/telas.js<br>desenha as telas]
-    A[js/app.js<br>rotas, ações, player na tela]
-    CSS[css/soma.css<br>design system]
+flowchart LR
+  subgraph Experience
+    UI[ui.js<br>componentes] --> T[telas-*.js]
+    T --> APP[app.js<br>rotas e navegação]
   end
-  subgraph Servicos[Camada de serviços — js/servicos.js]
-    SC[catálogo]
-    SA[áudios]
-    SU[usuário e preferências]
-    SH[histórico, favoritos,<br>jornadas, listas]
-    SR[recomendações]
-    SE[eventos técnicos]
-    SP[pedir — rede com limite<br>de tempo e novas tentativas]
-  end
-  subgraph Motores
-    P[js/audio.js<br>player único]
-    G[js/guia.js<br>guia por regras]
-    S[js/som.js<br>sons gerados]
-  end
-  subgraph Dados
-    CAT[dados/catalogo.js]
-    TXT[dados/textos.pt-BR.js]
-    LS[(localStorage<br>js/estado.js)]
-    MP3[(audio/*.mp3)]
-    SW[sw.js<br>cache e downloads]
+  subgraph Servicos[SOMA.servicos]
+    K[catalogo]
+    A[audios · player]
+    AC[usuario · preferencias · autenticacao · planos]
+    ME[historico · jornadas · favoritos · listas · manual]
+    I[busca · recomendacoes · ia · voz]
+    G[metricas · compartilhar · indicacoes]
   end
   T --> Servicos
-  A --> Servicos
-  A --> P
-  A --> G
-  P --> SA
-  P --> SH
-  G --> SC
-  SC --> CAT
-  SU --> LS
-  SH --> LS
-  SA --> MP3
-  T --> TXT
+  APP --> Servicos
+  K --> DADOS[(dados/catalogo.js<br>dados/imagens.js)]
+  AC & ME --> LS[(armazenamento local)]
+  A --> MP3[(audio/*.mp3)]
+  I -. futuro .-> SRV[(servidor próprio)]
 ```
 
-### 2.1 Módulos
+- **Leitura:** as telas chamam os serviços (`SOMA.servicos.catalogo.categoria(id)`, `.favoritos.tem(id)`...) ou leem `SOMA.servicos.retrato()`.
+- **Escrita:** sempre por um método de serviço. Nenhuma tela grava direto no armazenamento.
+- **Registro:** cada arquivo de telas registra as suas rotas (`SOMA.rotas.registrar`), botões (`SOMA.acoes.registrar`) e formulários (`SOMA.formularios.registrar`). O `app.js` só distribui.
 
-| Módulo conceitual | Onde está hoje | Observação |
+### 2.2 Contratos dos serviços (versão 1)
+
+| Serviço | Operações principais | Origem hoje |
 |---|---|---|
-| Core / Configurações | `js/config.js` | Marca, versão, guia, mídia, acesso, autenticação, monitoramento |
-| Textos (internacionalização) | `dados/textos.pt-BR.js` | `SOMA.t('chave')`. Parcial: ver seção 2.5 |
-| Design system | `css/soma.css`, `js/icones.js` | Tokens de cor, tipografia e espaçamento. Ver `DESIGN-SYSTEM.md` |
-| Interface | `js/telas.js` | Cada função devolve o HTML de uma tela. Não guarda nem altera dados |
-| Navegação | `js/app.js` (rotas `#/...`) | Endereços validados antes de usar |
-| Catálogo | `dados/catalogo.js` + `servicos.catalogo` | Ver `CONTENT-SCHEMA.md` |
-| Player | `js/audio.js` + `servicos.audios` | Um único elemento de áudio no app inteiro |
-| Jornadas, histórico, favoritos, listas | `servicos.jornadas`, `.historico`, `.favoritos`, `.listas` | Regras num lugar só |
-| Recomendações | `servicos.recomendacoes` | Regras simples de demonstração |
-| Perfis / Autenticação | `servicos.usuario` | Só local (nome + trava de 4 números). Conta real: planejada |
-| Integrações | `servicos.pedir`, `js/guia.js` (modo `api`) | Preparadas; nenhum servidor existe |
-| Segurança | política no `index.html`, validações nos serviços | Ver `SECURITY.md` |
-| Monitoramento | `servicos.eventos` | Só na memória do aparelho; nada é enviado |
-| Persistência | `js/estado.js` | Adaptador de armazenamento local |
-| Funcionamento sem internet | `sw.js` | Telas em cache; áudio só quando a pessoa baixa |
+| `catalogo` | `mundos`, `categorias(mundo)`, `categoria`, `exp`, `daCategoria`, `doMundo`, `paginaInicial`, `manual`, `buscar`, `buscarCategorias`, `imagem`, `validar`, `importar`, `pagina` | arquivo local |
+| `audios` | `endereco(exp)`, `resolver(exp)` → `{ url }`, `baixavel` | arquivo local |
+| `player` | `carregar(exp, { fila, desde })`, `tocar`, `pausar`, `pular`, `irPara`, `proxima`, `anterior`, `velocidade`, `volume`, `temporizador`, `repetir`, `fechar`, `ouvir(fn)` | elemento `<audio>` único |
+| `usuario` | `perfil`, `sessaoAtiva`, `entrar`, `sair`, `definirNome`, `alternarInteresse`, `definirFoto`, `definirProtecao`, `exportar`, `apagarTudo` | aparelho |
+| `autenticacao` | `criarConta`, `entrar`, `recuperarSenha`, `alterarTelefone`, `alterarSenha`, `adicionarEmail`, `excluirConta` | **sem servidor: responde `indisponivel`** |
+| `telefone` | `normalizar` (E.164), `mascarar` | aparelho |
+| `planos` | `lista`, `atual`, `preco`, `pode(recurso)` | configuração |
+| `historico`, `jornadas`, `favoritos`, `listas`, `misturas` | registrar, posição, concluir, iniciar, resumo… | aparelho |
+| `manual` | `criar`, `editar`, `excluir`, `todos`, `daSecao`, `definirGuarda`, `exportarTexto` | memória (ou aparelho, se a pessoa escolher) |
+| `busca` | `interpretar(texto)` → categoria, experiências, continuar, rádio, manual ou nada | regras locais |
+| `recomendacoes` | `programarRadio(min)`, `duracoesRadio`, `experienciaDeHoje`, `primeira` | regras locais |
+| `ia` | `disponivel`, `perguntar(agente, mensagem, historico, sinal)`, `conferir(resposta)` | **sem servidor** |
+| `voz` | `ouvir`, `parar`, `falar`, `calar` | navegador |
+| `metricas` | `registrar(evento, props)`, `resumo` | contagens no aparelho |
+| `compartilhar` | `link(rota, campanha)`, `whatsapp`, `abrir`, `capturarOrigem`, `origem` | navegador |
+| `indicacoes` | `ativo`, `regras`, `comissao`, `meuCodigo` (null) | **inativo** |
+| `pedir(url, opções)` | JSON com limite de tempo, novas tentativas só para falha de rede, 429 e 5xx, cancelamento | — |
 
-Ordem de carga (cada arquivo só depende dos anteriores; não há dependência circular):
-`aparencia → config → textos → icones → catalogo → estado → servicos → som → audio → guia → telas → app`.
+### 2.3 Rotas
 
-### 2.2 Regra de leitura e escrita
+`#/boas-vindas`, `#/conheca`, `#/comecar`, `#/entrar`, `#/criar-conta`, `#/privacidade` · `#/inicio`, `#/radio`, `#/buscar` · `#/explorar`, `#/mundo/<interior|exterior>`, `#/categoria/<id>`, `#/experiencia/<id>`, `#/jornadas`, `#/jornada/<id>`, `#/sintonias`, `#/respirar` · `#/guia` · `#/manual`, `#/manual/<seção>` · `#/perfil`, `#/perfil/<seção>`, `#/lista/<id>` · `#/ouvindo` (tocador).
 
-- **Ler:** as telas chamam os serviços (`catalogo.exp(id)`, `favoritos.tem(id)`...) ou leem o `servicos.retrato()`, que é a fotografia dos dados da pessoa.
-- **Escrever:** toda alteração passa por um método de serviço (`favoritos.alternar`, `usuario.definirNome`, `listas.criar`...). Nenhuma tela grava direto no armazenamento.
+Endereços antigos continuam funcionando: `#/universo/<id>` e `#/area/<id>` levam à categoria; `#/espaco/<seção>` leva ao perfil.
 
-Com isso, trocar o armazenamento local por uma API muda `js/estado.js` e `js/servicos.js`, e não as telas.
+Páginas públicas (abrem sem ter passado pela entrada, para links compartilhados): entrada, conheça, começar, entrar, criar conta, privacidade, categoria, universo, experiência e jornada. As demais exigem o perfil de visitante ativo.
 
-### 2.3 Contratos dos serviços (versão 1)
+Rotas por `#` funcionam no GitHub Pages sem erro 404, inclusive ao atualizar a página e ao abrir um link direto. Limite: os metadados de compartilhamento (título e imagem do WhatsApp) são os mesmos para todas as páginas; ver `GROWTH.md`.
 
-Cada serviço tem `contrato: 1`. Mudança incompatível sobe esse número.
+## 3. Diagnóstico da versão 2.3 (antes desta etapa)
 
-| Serviço | Principais operações | Origem hoje |
-|---|---|---|
-| `catalogo` | `exp`, `jornada`, `universo`, `necessidade`, `area`, `pilar`, `todas`, `disponiveis`, `doUniverso`, `daNecessidade`, `daArea`, `doPilar`, `intencoes`, `buscar`, `pagina`, `validar`, `importar` | arquivo local |
-| `audios` | `endereco(exp)`, `resolver(exp)` → `{ url }`, `baixavel(exp)` | arquivo local |
-| `usuario` | `perfil`, `definirNome`, `alternarObjetivo`, `definirFoto`, `definirProtecao`, `exportar`, `apagarTudo` | aparelho |
-| `preferencias` | `obter`, `definir` | aparelho |
-| `favoritos` | `lista`, `tem`, `alternar` | aparelho |
-| `historico` | `registrarInicio`, `posicao`, `guardarPosicao`, `concluir`, `somarEscuta`, `limpar` | aparelho |
-| `jornadas` | `iniciar`, `progresso`, `resumo` | aparelho |
-| `listas`, `misturas` | `criar`, `renomear`, `apagar`, `alternarItem`... | aparelho |
-| `recomendacoes` | `parteDoDia`, `experienciaDeHoje`, `primeira`, `montarMomento`, `duracoesMomento`, `jornadaSugerida` | regras locais |
-| `eventos` | `registrar(tipo, dados)`, `recentes()` | memória |
-| `pedir(url, opções)` | JSON com limite de tempo, novas tentativas só para falha de rede, 429 e 5xx, e erro com `tipo` | — |
+| Achado | O que foi feito |
+|---|---|
+| Nome da marca espalhado (`index.html`, manifesto, textos) | `js/core/marca.js` + `ferramentas/aplicar-marca.js` |
+| Dois arquivos gigantes (`telas.js`, `app.js`) com todas as telas e um único `switch` de ações | Oito domínios; telas por área; registro de rotas, ações e formulários |
+| Catálogo organizado em 12 "universos" e 9 "áreas" que não correspondiam à proposta (Conheça-se / Descubra o mundo) | Dois mundos e 37 categorias, com sinônimos e imagem; os conteúdos e links antigos foram mantidos |
+| Sem sessão: não havia como sair | Sessão do perfil de visitante, com Entrar e Sair de verdade |
+| Sem telas de conta | Entrar e Criar conta com validação e contrato do serviço, honestas sobre a indisponibilidade |
+| Imagens: só 9 recortes de baixa resolução | Registro único de imagens, ferramenta de produção WebP e manifesto com as 52 imagens necessárias |
+| Tocador sem anterior/próxima, volume e 2x | Acrescentados |
+| Textos fixos espalhados | `SOMA.t` em todas as telas novas, com extração automática para tradução |
+| Pasta `js/audio/` colidia com a regra de áudio do service worker (achado pelos testes) | Regra restrita à pasta `audio/` da raiz |
 
-### 2.4 Tratamento de falhas (implementado e testado)
-
-- **Áudio:** se o arquivo falha ao carregar ou no meio da reprodução, o player tenta de novo sozinho até duas vezes, do ponto onde estava. Depois mostra uma mensagem em linguagem simples, e o botão de reproduzir serve para tentar outra vez. Cada falha vira um evento técnico.
-- **Rede:** `pedir` aplica limite de tempo e espera crescente entre as tentativas (0,6 s, 1,2 s). Pedidos que alteram dados não são repetidos sozinhos.
-- **Tela:** um erro ao desenhar uma tela não derruba o app; aparece uma página simples com o caminho de volta.
-- **Dados locais corrompidos:** tipos inesperados são consertados na abertura.
-- **Sem internet:** o app abre pelo cache; só tocam os áudios que a pessoa baixou, e os outros avisam o motivo.
-
-### 2.5 Internacionalização (parcial)
-
-Estão centralizados em `dados/textos.pt-BR.js`: navegação, página inicial, mensagens do player e avisos de erro. Os textos das demais telas ainda estão dentro de `js/telas.js` e `js/app.js`. A migração do restante está no `ROADMAP.md`. O catálogo já tem `idioma` no conjunto e em cada conteúdo. Tudo é UTF-8.
-
-## 3. Auditoria da versão 2.2 e o que mudou
-
-| Ponto analisado | Achado | Situação na 2.3 |
-|---|---|---|
-| Acoplamento interface × dados | Telas liam o catálogo e gravavam direto no armazenamento | **Resolvido**: camada de serviços |
-| Regras de negócio nas telas | Sugestão do dia, primeira recomendação e "Meu momento" estavam em `telas.js` | **Resolvido**: `servicos.recomendacoes` |
-| Player preso a arquivos do site | `el.src = caminho` direto do catálogo | **Resolvido**: `servicos.audios.resolver` |
-| Carga de áudio | Áudios só carregam sob demanda; nenhum é baixado ao abrir | **Confirmado** (medido: 0 pedidos de MP3 na abertura) |
-| Segurança da página | Sem política de segurança; havia código escrito direto no `index.html` | **Resolvido**: política restritiva |
-| Endereços (`#/...`) | Parâmetros usados sem validação; um `%` malformado gerava erro | **Resolvido** |
-| Resposta do guia futuro | Links vindos do servidor não eram validados | **Resolvido** |
-| Catálogo | Um só eixo (universo) mais necessidades; sem área, pilar, idioma, status, direitos | **Resolvido**: esquema 2 |
-| Textos | Espalhados pelos componentes | **Parcial** |
-| Tamanho dos arquivos | `telas.js` e `app.js` são grandes (cerca de 600 linhas cada) | **Mantido** de propósito: dividir agora seria reconstruir sem ganho. Dividir por tela quando o próximo bloco de funções entrar |
-| Áudios dentro do repositório | 33 MB dos 38 MB do repositório são MP3 | **Pendente**: ver `SCALABILITY.md` |
-| Testes | Só manuais | **Resolvido em parte**: varredura automática (fora do repositório) |
-| Estilos em linha | As capas usam `style="--cor:..."` | **Pendente**: obriga a manter `'unsafe-inline'` só para estilos |
-| Service worker | Guarda cada resposta do próprio site; versão por nome de cache | **Adequado** para o tamanho atual |
-| Manifesto PWA | Completo (ícones, cores, escopo) | Cores atualizadas |
-
-## 4. Arquitetura futura (planejada — nada disto existe)
+## 4. Arquitetura futura (planejada)
 
 ```mermaid
 flowchart LR
   subgraph Canais
-    W[Web / PWA]
-    WA[WhatsApp<br>plataforma oficial]
-    AND[Android]
-    IOS[iOS]
+    W[Web / PWA] --- WA[WhatsApp oficial] --- AND[Android] --- IOS[iOS]
   end
-  subgraph Borda
-    CDN[CDN<br>telas e áudios]
-    GW[Entrada da API<br>limite de requisições]
+  CDN[CDN: telas, imagens e áudio]
+  GW[Entrada da API<br>limite de requisições]
+  subgraph Nucleo[Camada central de serviços]
+    AUT[Identidade e sessões] --- CAT[Catálogo e base de conhecimento] --- PROG[Progresso, Manual cifrado]
+    REC[Recomendações] --- GUIA[Guia] --- ASS[Endereço temporário de áudio]
+    PLA[Planos e permissões] --- IND[Indicações e comissões]
   end
-  subgraph Nucleo[Camada central de serviços — servidor próprio]
-    AUT[Identidade e sessões]
-    CATS[Catálogo]
-    PROG[Histórico, favoritos,<br>jornadas, preferências]
-    REC[Recomendações]
-    GUIA[Guia]
-    ASS[Assinatura de<br>endereços de áudio]
-    PERM[Permissões e planos]
+  subgraph IA[Inteligência - privado]
+    ADP[Adaptador de modelos] --- AG[Agentes: guia, pesquisador, curador, roteirista, revisor...]
   end
-  subgraph Inteligencia[Inteligência SOMA — privada]
-    MET[Metodologia e regras]
-    ADP[Adaptador de modelos de IA]
-  end
-  DB[(PostgreSQL)]
-  OBJ[(Armazenamento de áudio)]
-  FILA[[Fila de tarefas]]
-  MON[Monitoramento]
-  W & AND & IOS --> CDN
-  W & AND & IOS --> GW
-  WA --> GW
-  GW --> Nucleo
-  Nucleo --> DB
+  DB[(PostgreSQL)] --- OBJ[(Armazenamento de áudio)] --- FILA[[Filas]] --- MON[Observabilidade]
+  Canais --> CDN & GW --> Nucleo --> DB
+  GUIA & REC --> IA
   ASS --> OBJ
-  CDN --> OBJ
-  GUIA --> Inteligencia
-  REC --> Inteligencia
-  Nucleo --> FILA
-  Nucleo --> MON
 ```
 
-Pontos centrais do desenho:
+- Uma só camada de serviços para todos os canais; os canais só mostram.
+- Servidor sem memória própria (sessão em token), para crescer na horizontal.
+- Áudio e imagem fora do servidor de aplicação, atrás de CDN.
+- Regras comerciais (Premium, comissões) e de acesso conferidas no servidor.
+- A IA consulta a base curada; o app recebe respostas no formato que já confere hoje.
 
-1. **Uma só camada de serviços para todos os canais.** As regras (o que recomendar, o que é Premium, quando uma jornada termina) ficam no servidor. Web, WhatsApp, Android e iOS são só formas de mostrar. Os serviços que hoje existem no navegador (`js/servicos.js`) são o esboço dessa camada: os nomes das operações foram escolhidos para virar rotas.
-2. **Servidor sem memória própria.** Sessão em token; qualquer instância atende qualquer pedido. É o que permite crescer na horizontal.
-3. **Áudio fora do servidor de aplicação.** Arquivos num armazenamento de objetos com CDN na frente; o servidor só entrega um endereço temporário quando o conteúdo é restrito.
-4. **Patrimônio intelectual no servidor.** Metodologia, instruções da IA, regras de recomendação, regras comerciais, chaves e conteúdos inéditos nunca vão para o navegador (ver `SECURITY.md`).
-5. **Independência de fornecedor de IA.** O guia fala com um adaptador interno, não com um fornecedor: entrada e saída no formato do SOMA (o mesmo que o app já espera), com versão das instruções, limite de uso por pessoa, registro de custo e resposta de reserva (as regras locais) quando o fornecedor falha.
+As rotas previstas da API, o modelo de dados (PostgreSQL) e a migração dos dados do aparelho para uma conta estão no `CONTENT-SCHEMA.md` (dados), no `SECURITY.md` (conta) e no `SCALABILITY.md` (infraestrutura).
 
-### 4.1 Como cada serviço local vira uma rota (planejado)
+## 5. Internacionalização
 
-| Serviço hoje | Rota futura (ilustrativa) |
-|---|---|
-| `catalogo.*` | `GET /v1/catalogo?idioma=&pagina=`, `GET /v1/conteudos/{id}` |
-| `audios.resolver` | `GET /v1/conteudos/{id}/audio` → endereço temporário |
-| `usuario.*`, `preferencias.*` | `GET/PATCH /v1/eu` |
-| `favoritos.*` | `PUT/DELETE /v1/eu/favoritos/{id}` |
-| `historico.*` | `POST /v1/eu/escutas` (posição, conclusão) |
-| `jornadas.*` | `GET/PUT /v1/eu/jornadas/{id}` |
-| `recomendacoes.*` | `GET /v1/eu/recomendacoes?momento=` |
-| guia | `POST /v1/guia` → `{ mensagens, opcoes }` (formato já aceito pelo app) |
-| `usuario.exportar` / `apagarTudo` | `GET /v1/eu/dados`, `DELETE /v1/eu` |
+- Todos os textos das telas passam por `SOMA.t`. Mensagens de sistema e ajudas faladas têm chave em `dados/textos.pt-BR.js`; os demais usam o próprio texto em português como chave de origem.
+- `node ferramentas/extrair-textos.js` gera `docs/textos-para-traducao.json` (hoje, cerca de 550 textos).
+- Outro idioma = `dados/textos.<idioma>.js` com `SOMA.TRADUCOES['<idioma>']`. Datas e moedas usam `Intl` (`SOMA.formatar`).
+- Catálogo e conteúdos já têm `idioma`. Imagens, exemplos e vozes poderão variar por cultura (campo previsto em `CONTENT-SCHEMA.md`).
+- Os nomes das categorias e títulos dos conteúdos ainda estão no catálogo em português (traduzir o catálogo é parte da etapa de idiomas).
+- Telefone com código do país (6 países na lista inicial).
 
-Essas rotas **não existem**. A tabela registra a intenção, para o desenho do servidor partir do que o app já usa.
-
-### 4.2 Migração dos dados do aparelho para uma conta (planejado)
-
-1. A pessoa cria a conta (telefone verificado) e o app pergunta: "Quer levar para a sua conta o que está guardado neste aparelho?".
-2. Com o "sim", o app envia o mesmo pacote de `usuario.exportar()` (já existe e é testado). O servidor mescla por identificador de conteúdo: favoritos e listas se somam; em posição e conclusão, vale o registro mais recente.
-3. A cópia local continua funcionando como cache para uso sem internet.
-4. Com o "não", nada é enviado; o aparelho segue como está.
-
-### 4.3 Banco de dados futuro (modelo conceitual, compatível com PostgreSQL)
-
-Identificadores estáveis: `uuid` para pessoas e registros; os conteúdos mantêm o `id` textual do catálogo (já usado em links).
-
-| Entidade | Campos principais | Relações e índices |
-|---|---|---|
-| `usuarios` | id, telefone verificado (único), criado em, situação | índice único no telefone |
-| `perfis` | usuario_id, nome, idioma, fuso | 1:1 com usuário |
-| `preferencias` | usuario_id, tamanho do texto, tema, objetivos | 1:1 |
-| `consentimentos` | usuario_id, finalidade, versão do texto, aceito em, revogado em | histórico; índice (usuario_id, finalidade) |
-| `conteudos` | id, versão, status, idioma, título, descrição, formato, duração, nível de acesso, direitos, autor | índice (status, idioma) |
-| `categorias` (universos, áreas, necessidades) | id, tipo, nome | N:N com conteúdos por `conteudo_categoria` |
-| `pilares` | id, nome, explicação | N:N com conteúdos (principal/complementar) |
-| `pensadores` | id, nome, período | N:N com conteúdos |
-| `arquivos_de_audio` | conteudo_id, idioma, narrador, qualidade, chave no armazenamento, bytes | índice (conteudo_id, idioma) |
-| `jornadas`, `etapas_de_jornada` | id, nome; jornada_id, ordem, conteudo_id | índice (jornada_id, ordem) |
-| `escutas` (histórico) | usuario_id, conteudo_id, iniciado em, posição, segundos ouvidos | índice (usuario_id, iniciado em desc); partição por mês quando crescer |
-| `progresso` | usuario_id, conteudo_id, concluído em | chave (usuario_id, conteudo_id) |
-| `favoritos` | usuario_id, conteudo_id, criado em | chave composta |
-| `listas`, `itens_de_lista` | do usuário, com ordem | |
-| `recomendacoes` | usuario_id, conteudo_id, motivo, versão da regra, gerada em | para auditar a personalização |
-| `assinaturas` | usuario_id, plano, situação, período | futuro |
-| `permissoes` | papel (visitante, gratuito, premium, administrador) × recurso | conferidas no servidor |
-| `eventos_tecnicos` | tipo, versão do app, quando, dados técnicos | **sem** identificação pessoal; retenção curta |
-
-Listas sempre paginadas por cursor. Dados sensíveis (o que a pessoa conta ao guia) em tabela separada, com acesso restrito e retenção definida — ou não guardados, que é a opção atual.
-
-## 5. Decisões técnicas registradas
+## 6. Decisões registradas
 
 | Nº | Decisão | Motivo |
 |---|---|---|
-| 1 | Manter site estático, sem framework e sem compilação | Funciona, é leve, custo zero; não há justificativa técnica para reconstruir |
-| 2 | Criar a camada de serviços no navegador antes de existir servidor | Desacopla as telas da origem dos dados e define os contratos |
-| 3 | Leitura por "retrato", escrita por serviço | Diminui o risco de reescrever as telas; a migração para API troca só a origem do retrato |
-| 4 | Não criar arquivos vazios para "parecer" modular | A especificação pede adaptar à tecnologia existente |
-| 5 | Política de segurança por `<meta>` | O GitHub Pages não permite configurar cabeçalhos |
-| 6 | Player em tela cheia sempre no tom profundo | Identidade "A Jornada Interior" sem tirar o modo claro de quem precisa dele |
-| 7 | Pilar de cada conteúdo fica vazio até a metodologia classificar | Classificar agora seria inventar a metodologia |
-| 8 | Opção da página inicial sem áudio aparece como "Em preparação" | Honestidade com a pessoa; não esconder o que vem |
-| 9 | Eventos técnicos só na memória | Sem servidor, enviar para terceiros seria coleta sem necessidade |
-| 10 | Documentos técnicos no repositório; custos e riscos de negócio fora dele | O repositório é público |
+| 1 | Manter JavaScript puro, sem framework | Funciona, é leve, custo zero; migrar não traz ganho agora |
+| 2 | Oito domínios em pastas, sem empacotador | Separação clara sem aumentar a complexidade; o custo é ~40 pedidos na primeira visita, mitigado pelo cache |
+| 3 | Sessão local de visitante com Sair real | A especificação pede logout funcional; sem servidor, a sessão é do aparelho |
+| 4 | Formulários de conta funcionais na validação, sem envio | Mostrar como será, sem fingir; nada é enviado nem guardado |
+| 5 | Meu Manual só na memória por padrão | Registros podem ser íntimos; gravar no aparelho é escolha explícita da pessoa |
+| 6 | Tema escuro como padrão para quem chega | A identidade valoriza as imagens no fundo escuro; claro e "igual ao celular" continuam disponíveis e quem já tinha escolhido mantém a escolha |
+| 7 | Preços não aparecem (`exibirPrecos: false`) | Não há cobrança; mostrar preço de algo que não se pode comprar confunde |
+| 8 | Cartão provisório (cor + ícone) onde falta foto | Não há ferramenta de geração de imagens nesta máquina; o manifesto descreve cada foto que falta |
+| 9 | Rádio usa só conteúdos publicados | Nada de reprodução fictícia |
+| 10 | Página de entrada sem a demonstração de áudio da 2.3 | A demonstração era uma música, não representa a nova proposta; os cartões de demonstração dizem "Em breve" |

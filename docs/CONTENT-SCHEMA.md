@@ -1,138 +1,111 @@
-# SOMA — Estrutura do catálogo
+# Base de conhecimento e estrutura do catálogo
 
-Versão 2.3.0 · 27/11/2026 · Esquema do catálogo: **2**
+Versão 2.4.0 · Esquema do catálogo: **3** · Arquivo: `dados/catalogo.js` (dados puros, no formato que uma API devolveria)
 
-O catálogo é o arquivo `dados/catalogo.js`. As telas nunca o leem direto: usam `SOMA.servicos.catalogo`, que confere e completa cada item. **Incluir um conteúdo novo não exige mexer em nenhuma tela.**
+As telas nunca leem o arquivo direto: usam `SOMA.servicos.catalogo`, que confere e completa cada item. **Incluir conteúdo não exige mexer em telas.** Nesta etapa só a estrutura foi preparada: nenhum conteúdo, roteiro, áudio ou metodologia foi criado.
 
-Esta etapa preparou a estrutura. **Não foram criados conteúdos, áudios nem classificações de metodologia.**
+## 1. Biblioteca de áudios ≠ base de conhecimento
 
-## 1. Duas maneiras de organizar o mesmo conteúdo
+Um **conhecimento** (um princípio, um conceito, uma analogia) pode originar várias **experiências** (uma gota de 5 minutos, uma história, uma aula, uma prática). O catálogo separa as duas coisas:
 
-Um conteúdo pode estar em várias áreas e atender a várias necessidades ao mesmo tempo.
+```
+mundos (Conheça-se / Descubra o mundo)
+  └─ categorias (37) ── subcategorias (campo 'pai')
+        └─ experiências (o que se ouve)  ──┐
+assuntos · conceitos · princípios · analogias · histórias · fontes · autores · pensadores
+        └─ relações (liga qualquer item a qualquer item) ┘
+jornadas (sequências de experiências, reflexões, práticas e revisões)
+Meu Manual (11 seções)
+```
 
-**Por área de conhecimento** (`areas`): Filosofia · História · Geografia · Ciência · Astronomia · Mente e corpo · Espiritualidade · Longevidade · Prosperidade.
+## 2. Os dois universos
 
-**Por necessidade da pessoa** (`necessidades`): Encontrar tranquilidade · Lidar com o medo · Lidar com a raiva · Superar momentos difíceis · Compreender meus pensamentos · Cuidar das minhas emoções · Desenvolver confiança · Encontrar propósito · Aprender coisas novas · Melhorar hábitos · Cultivar prosperidade · Começar bem o dia · Descansar melhor.
+| id | Nome | Pergunta | Categorias |
+|---|---|---|---|
+| `interior` | Conheça-se | Como eu funciono? | Mente, Emoções, Cérebro, Corpo, Pensamentos, Comportamentos, Hábitos, Valores, Medos, Crenças, Talentos, Identidade, Relacionamentos, Saúde, Sono, Consciência, Propósito, Prosperidade, Desenvolvimento (19) |
+| `exterior` | Descubra o mundo | Como o mundo funciona? | História, Geografia, Países e culturas, Filosofia, Matemática, Ciência, Astronomia, Tecnologia, Culinária, Nutrição, Dinheiro, Empreendedorismo, Agricultura, Natureza, Espiritualidade, Sabedorias ancestrais, Literatura, Para o dia a dia (18) |
 
-Além disso continuam os **universos** (os 12 "assuntos" já usados na interface, cada um ligado a uma área) e os **formatos** (Despertar, Descobertas, Jornadas, Sintonias...).
+Um conteúdo tem uma `categoria` principal e `categorias` relacionadas, inclusive do outro universo. A lista não tem limite: novas categorias, subcategorias (`pai`) e até novos universos entram só no catálogo.
 
-Exemplo conceitual (não é conteúdo produzido): uma experiência sobre Sêneca teria `universo: 'pensadores'`, `areas: ['filosofia']` e `necessidades: ['momentos-dificeis', 'medo', 'emocoes']`, e apareceria nos três caminhos.
+**Categoria:** `{ id, nome (1 a 3 palavras), mundo, descricao, icone, cor, imagem (id em dados/imagens.js), sinonimos: [...], pai }`. Os sinônimos (sem acento, minúsculos) alimentam "Toque e fale" e a busca: "quero fazer um bolo de chocolate" → Culinária.
 
-## 2. Os quatro pilares
+**Página inicial:** `paginaInicial` define os 6 cartões (Mente, Emoções, Dinheiro, Saúde, Culinária, O mundo).
 
-| id | Nome | Explicação que sempre acompanha o nome |
+## 3. Experiência: campos
+
+| Metadado pedido | Campo | Padrão / regra |
 |---|---|---|
-| `autoconhecimento` | Autoconhecimento | Conheça melhor a si mesmo. |
-| `autodescoberta` | Autodescoberta | Descubra novas possibilidades. |
-| `autodesenvolvimento` | Autodesenvolvimento | Aprenda e desenvolva suas habilidades. |
-| `autotransformacao` | Autotransformação | Leve suas descobertas para a vida. |
+| Identificador único | `id` | minúsculas, números e hífens; estável (vira link) |
+| Versão | `versao` | 1 |
+| Título / descrição | `titulo`, `descricao` | obrigatórios |
+| Categoria principal / relacionadas | `categoria`, `categorias` | `universo` (formato antigo) é convertido |
+| Universo | derivado da categoria | — |
+| Conceitos / princípios | `conceitos`, `principios` | ids das entidades |
+| Objetivo educacional | `objetivoEducacional` (e `objetivo`, frase curta para a tela) | — |
+| Nível de profundidade | `nivel` | 1 primeiro contato · 2 aprofundar · 3 avançado |
+| Formato | `formato` | gota, historia, aula, conversa, imersiva, pratica, receita, reflexao, jornadas, radio, sintonias e os da 2.x |
+| Duração | `duracao` (segundos) | sugeridas: 5, 10, 15, 20, 30, 60 min, sem limitar |
+| Idioma / narrador | `idioma`, `narrador`, `versoes` | pt-BR |
+| Imagem / texto alternativo | `imagem` (id) | sem imagem própria, usa a da categoria |
+| Arquivo de áudio | `audio` | ver seção 5 |
+| Transcrição | `transcricao` | o tocador mostra o botão quando existe |
+| Fontes / autores / direitos | `referencias`, `autor`, `direitos` / `creditos` | áudio disponível sem direitos é recusado |
+| Classificação editorial | `classificacao` | ciencia, filosofia, pratica, tradicao, hipotese, sonora (separa ciência de tradição) |
+| Reflexão / aplicação prática | `reflexao`, `aplicacaoPratica` | — |
+| Conhecimentos relacionados | `relacionados` | ids |
+| Nível de acesso | `acesso` | gratuito, premium, avancado (o servidor decidirá) |
+| Estado de publicação | `estado` | rascunho, em-pesquisa, em-producao, em-revisao, aprovado, publicado, arquivado |
+| Datas | `criadoEm`, `revisadoEm` | ISO |
+| Orientações de segurança | `seguranca` | ambienteTranquilo, fones, olhosFechados, atencaoExclusiva, aviso |
+| Necessidades atendidas | `necessidades` | 13 necessidades (encontrar tranquilidade, lidar com o medo...) |
+| Pilar | `pilar`, `pilares` | autoconhecimento, autodescoberta, autodesenvolvimento, autotransformacao (vazio até a metodologia classificar) |
+| Disponível | `disponivel` | `true` só com áudio real; sem isso o app mostra "Em preparação" |
 
-Cada conteúdo pode ter um `pilar` principal e `pilares` complementares. **Hoje todos estão sem pilar** (`null`): decidir a qual pilar cada conteúdo pertence é trabalho da metodologia, que será feita em etapa própria. Quando o campo for preenchido, o pilar aparece sozinho na página da experiência.
+## 4. Entidades da base de conhecimento (preparadas, vazias)
 
-## 3. Campos de um conteúdo
-
-Correspondência com a lista de metadados da especificação 2.3:
-
-| Metadado | Campo | Obrigatório | Padrão | Observação |
-|---|---|---|---|---|
-| ID | `id` | sim | — | Letras minúsculas, números e hífens. Estável: vira link (`#/experiencia/<id>`) e nunca muda |
-| Título | `titulo` | sim | — | |
-| Descrição simples | `descricao` | sim | — | Até duas linhas, linguagem do dia a dia |
-| Texto longo | `sobre` | não | — | Abre só se a pessoa quiser |
-| Para que serve | `objetivo` | não | — | Uma frase |
-| Universo | `universo` | sim | — | Um id de `universos` |
-| Área de conhecimento | `areas` | não | a área do universo | Lista de ids de `areas` |
-| Pilar principal | `pilar` | não | `null` | Id de `pilares` |
-| Pilares complementares | `pilares` | não | `[]` | |
-| Necessidades atendidas | `necessidades` | não | `[]` | Lista de ids de `necessidades` |
-| Formato | `formato` | sim | — | Id de `formatos` |
-| Duração | `duracao` | se disponível | `null` | Em segundos. Deve conferir com o arquivo (o teste automático compara) |
-| Idioma | `idioma` | não | `pt-BR` | |
-| Narrador | `narrador` | não | `null` | |
-| Arquivo de áudio | `audio` | se disponível | `null` | Ver seção 4 |
-| Imagem | `capa` | não | capa desenhada com `icone` e a cor do universo | Caminho de imagem |
-| Transcrição | `transcricao` | não | `null` | Com ela, o player mostra o botão "Transcrição" |
-| Fontes | `referencias` | não | `[]` | Lista de textos |
-| Autor | `autor` | não | `null` | |
-| Direitos de utilização | `direitos` | não | o texto de `creditos` | Áudio disponível sem `creditos` nem `direitos` é **recusado** |
-| Créditos | `creditos` | se disponível | — | Aparece em "Sobre esta experiência" |
-| Versão | `versao` | não | `1` | Sobe quando o conteúdo é regravado ou reescrito |
-| Status de publicação | `status` | não | `publicado` ou `em-preparacao`, conforme `disponivel` | Aceita também `retirado` |
-| Disponível | `disponivel` | sim | — | `true` só com áudio real. Sem áudio, o app mostra "Em preparação" |
-| Orientações de segurança | `seguranca` | não | `{}` | `ambienteTranquilo`, `fones`, `olhosFechados`, `atencaoExclusiva`, `aviso` |
-| Nível de acesso futuro | `acesso` | não | `gratuito` | Aceita `premium`. **Não bloqueia nada hoje** |
-| Classificação | `classificacao` | não | — | `ciencia`, `filosofia`, `pratica`, `tradicao`, `hipotese`, `sonora`. Separa ciência de tradição |
-| Palavras para busca | `tags` | não | `[]` | |
-| Momento do dia | `momentos` | não | `[]` | `manha`, `dia`, `noite` |
-| Outras versões | `versoes` | não | `[]` | Outro narrador, por exemplo |
-| Repetição | `repetir` | não | `false` | Para sons contínuos |
-
-Campo previsto para o futuro, ainda não usado pelo app: `pensadores` (lista de ids de uma tabela de pensadores).
-
-## 4. O campo `audio`
-
-Os metadados ficam no catálogo; o arquivo de som pode ficar em qualquer lugar. Três formas aceitas:
-
-```js
-audio: 'audio/chuva-serena.mp3'                       // arquivo do próprio site (como hoje)
-audio: 'https://audios.exemplo.com/chuva-serena.mp3'   // arquivo em armazenamento externo
-audio: {                                               // forma completa
-  url: 'audio/chuva-serena.mp3',
-  tipo: 'audio/mpeg',
-  qualidades: [                                        // opcional: o app escolhe a mais leve em conexão lenta
-    { rotulo: 'leve', url: 'audio/chuva-serena-64.mp3', kbps: 64 },
-    { rotulo: 'alta', url: 'audio/chuva-serena-192.mp3', kbps: 192 }
-  ],
-  protegido: false                                     // true = precisa de endereço temporário do servidor
-}
-```
-
-`CONFIG.midia.base` (hoje vazio) é acrescentado à frente dos caminhos relativos: mudar todos os áudios para um armazenamento externo é trocar essa linha.
-
-Situação: as duas primeiras formas e a escolha de qualidade estão implementadas. Só a primeira é usada e testada com arquivos reais. `protegido: true` depende de um servidor que não existe: hoje, um áudio assim não toca e o app explica.
-
-Padrão de áudio do projeto: MP3, volume em −18 LUFS. Recomendação para narrações futuras: 64 a 96 kbps mono, para economizar dados de quem ouve.
-
-## 5. Regras que o serviço aplica
-
-`catalogo.validar(item)` devolve a lista de problemas. Um item é recusado quando:
-
-- o `id` está ausente ou fora do padrão, ou já existe;
-- falta título ou descrição;
-- universo, formato, necessidade, área, pilar, classificação ou nível de acesso não existem;
-- está marcado como disponível, mas sem áudio, sem duração ou sem registro de direitos;
-- o endereço do áudio não é um caminho do site nem `https://`.
-
-Regras editoriais que continuam valendo e não são automáticas: nunca associar um título a um áudio que não corresponde; nada de diagnóstico, promessa de cura, de dinheiro ou de efeito biológico de sons; registrar a licença em `CREDITOS.md` antes de publicar.
-
-## 6. Como incluir conteúdo
-
-**Um por um:** acrescentar o item em `experiencias`, em `dados/catalogo.js`, e subir a versão. O cabeçalho do arquivo lista os campos.
-
-**Em lote (preparado e testado):** `SOMA.servicos.catalogo.importar(lista)` recebe uma lista no mesmo formato, aceita os válidos e devolve os recusados com o motivo:
-
-```js
-SOMA.servicos.catalogo.importar([{ id: '...', titulo: '...', ... }])
-// → { aceitos: ['id-1', 'id-2'], recusados: [{ id: 'id-3', problemas: ['universo desconhecido: x'] }] }
-```
-
-Hoje a importação vale só para a sessão aberta: serve para conferir um lote antes de colocá-lo no arquivo. No futuro, é por onde entra o catálogo vindo de um servidor. Uma ferramenta que transforme uma planilha no formato do catálogo está no roteiro.
-
-## 7. Outras partes do catálogo
-
-| Parte | Para que serve |
+| Coleção | Campos previstos |
 |---|---|
-| `esquema`, `idioma` | Versão do formato e idioma do conjunto |
-| `pilares`, `areas`, `universos`, `necessidades`, `formatos`, `classificacoes` | As listas de classificação |
-| `intencoes` | As oito opções da página inicial ("Quero ter mais paz"...). Cada uma aponta para uma necessidade. Sem áudio disponível, a opção aparece como "Em preparação" |
-| `destaques` | Os cartões com imagem da página inicial |
-| `capasPadrao` | Capas de reserva |
-| `jornadas` | Sequências ordenadas de ids. Um conteúdo pode estar em várias |
+| `assuntos` | id, nome, categoria, descricao |
+| `conceitos` | id, nome, definicao simples, categoria, fontes |
+| `principios` | id, enunciado ("como funciona"), conceitos, fontes, classificacao |
+| `analogias` | id, texto (ex.: "a atenção como uma lanterna"), principio, limites ("é uma comparação, não uma descrição científica") |
+| `historias` | id, titulo, resumo, principio, origem cultural |
+| `fontes` | id, tipo (livro, artigo, entrevista), referência completa, confiabilidade |
+| `autores` / `pensadores` | id, nome, época, região |
+| `relacoes` | { de: { tipo, id }, para: { tipo, id }, tipo: explica, exemplifica, aplica, contradiz, aprofunda } |
 
-## 8. Situação do conteúdo em 27/11/2026
+**Modelo didático suportado:** entrada (o que a pessoa ouve e vive) → processamento (como interpreta) → saída (como sente, decide e age) → retroalimentação. As experiências podem marcar a etapa no campo `etapaDidatica` (entrada, processamento, saida, retroalimentacao). É uma analogia educacional: o catálogo exige `classificacao` para separar ciência de metáfora, e nenhum conteúdo pode prometer cura ou atribuir doenças a pensamentos.
 
-- 8 experiências com áudio real (todas paisagens sonoras ou música, sintetizadas pelo projeto).
-- 13 experiências e 3 jornadas marcadas "Em preparação" (só título e descrição).
-- 1 jornada real: "Primeiros passos no SOMA".
-- Das 8 opções da página inicial, 5 têm áudio; 3 aparecem como "Em preparação" (entender minha mente, prosperar, encontrar meu propósito).
-- Necessidades ainda sem nenhum conteúdo, e por isso não listadas no Explorar: lidar com o medo, desenvolver confiança.
+## 5. Áudio
+
+```js
+audio: 'audio/arquivo.mp3'                          // no próprio site (como hoje)
+audio: 'https://cdn.exemplo.com/arquivo.mp3'        // armazenamento externo
+audio: { url, tipo, qualidades: [{ rotulo, url, kbps }], protegido }   // várias qualidades; protegido = endereço temporário do servidor
+```
+`CONFIG.midia.base` troca a origem de todos de uma vez. Capítulos (`capitulos: [{ titulo, inicio }]`) estão previstos, ainda não usados pelo tocador.
+
+## 6. Jornadas
+
+`{ id, nome, descricao, objetivo, categoria, capa, icone, duracaoDias, acesso, entrada (jornada gratuita de entrada), disponivel, planejadas, experiencias: [ids], etapas: [{ ordem, tipo: experiencia|reflexao|pratica|revisao, ref, texto }] }`. Progresso só avança com escuta real (90%) ou quando a pessoa marca. Nenhum certificado. Jornada de entrada preparada: "Primeira semana de descobertas" (7 dias, sem conteúdo ainda).
+
+## 7. Meu Manual
+
+11 seções no catálogo (`manual`): Minha mente, Minhas emoções, Meu corpo, Meus padrões, Meus hábitos, Meus valores, Minhas relações, Meus medos, Meus talentos, Meu propósito, Minhas descobertas. Registros: `{ id, secao, texto (até 2000), criadoEm, editadoEm }`. Privacidade em `SECURITY.md`.
+
+## 8. Fábrica de conteúdo (preparado)
+
+Fluxo futuro: pesquisa → curadoria → metodologia → roteiro → revisão → narração → produção sonora → imagem → controle de qualidade → publicação. O catálogo já aceita `estado` editorial, `versao`, datas, `autor`, `direitos`. Previstos para o CMS: `responsaveis` (por etapa), `historico` (alterações), `agendadoPara`.
+
+- **Validação:** `catalogo.validar(item)` lista os problemas (id, categoria, formato, necessidade, pilar, classificação, acesso, estado, direitos, endereço de áudio).
+- **Importação em lote:** `catalogo.importar(lista)` aceita os válidos e devolve os recusados com motivo (vale para a sessão; serve para conferir um lote e, no futuro, receber o catálogo do servidor).
+- Só conteúdos `publicado` com áudio tocam; os demais aparecem como "Em preparação" para mostrar o que vem.
+- Ferramentas administrativas só existirão no servidor, com autenticação e permissão. Nada administrativo está exposto no app.
+
+## 9. Situação em 28/11/2026
+
+8 experiências com áudio real (paisagens sonoras e música); 13 títulos em preparação; 5 jornadas (1 real, 4 em preparação); 37 categorias; 0 conceitos, princípios, analogias, histórias e fontes (estrutura pronta).
+
+## 10. Banco de dados futuro (PostgreSQL)
+
+Tabelas: `mundos`, `categorias` (pai), `conteudos` (com versão e estado), `conteudo_categoria`, `conteudo_conceito`, `assuntos`, `conceitos`, `principios`, `analogias`, `historias`, `fontes`, `autores`, `pensadores`, `relacoes`, `arquivos_audio` (idioma, qualidade, chave no armazenamento), `traducoes` (entidade, campo, idioma, texto), `jornadas`, `etapas_jornada`, `usuarios`, `perfis`, `preferencias`, `consentimentos`, `escutas`, `progresso`, `favoritos`, `listas`, `manual_registros` (cifrado), `assinaturas`, `planos`, `permissoes`, `afiliados`, `comissoes`, `eventos_tecnicos`. Identificadores: `uuid` para pessoas e registros; conteúdos mantêm o `id` textual (é o link). Listas sempre paginadas.

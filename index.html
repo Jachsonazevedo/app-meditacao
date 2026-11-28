@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-tema="claro">
+<html lang="pt-BR" data-tema="escuro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,46 +7,72 @@
      Ao usar áudios ou um servidor em outro endereço, acrescente o domínio em media-src / connect-src (ver docs/SECURITY.md). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#132F29">
-<meta name="description" content="SOMA: uma plataforma de áudio para aprender, se conhecer e se desenvolver ao longo da vida. A vida é uma descoberta contínua.">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- marca:inicio (gerado por "node ferramentas/aplicar-marca.js" a partir de js/core/marca.js; não editar à mão) -->
+<meta name="theme-color" content="#101F28">
+<meta name="description" content="Plataforma de conhecimento e desenvolvimento humano pela imagem e pelo som. Descubra como você funciona e como o mundo funciona. Basta ouvir.">
 <meta name="apple-mobile-web-app-title" content="SOMA">
-<meta property="og:title" content="SOMA · A vida é uma descoberta contínua.">
-<meta property="og:description" content="Ouça. Descubra. Evolua.">
-<meta property="og:image" content="icones/icone-512.png">
-<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SOMA">
+<meta property="og:title" content="SOMA · Veja. Escute. Aprenda. Evolua.">
+<meta property="og:description" content="Plataforma de conhecimento e desenvolvimento humano pela imagem e pelo som. Descubra como você funciona e como o mundo funciona. Basta ouvir.">
+<meta property="og:image" content="https://jachsonazevedo.github.io/app-meditacao/icones/icone-512.png">
+<meta property="og:url" content="https://jachsonazevedo.github.io/app-meditacao/">
 <link rel="icon" href="icones/simbolo.svg" type="image/svg+xml">
 <link rel="icon" href="icones/icone-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
+<title>SOMA · Veja. Escute. Aprenda. Evolua.</title>
+<!-- marca:fim -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fontes/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/soma.css?v=2.3.0">
-<title>SOMA · A vida é uma descoberta contínua.</title>
-<script src="js/aparencia.js?v=2.3.0"></script>
+<link rel="stylesheet" href="css/soma.css?v=2.4.0">
+<script src="js/core/aparencia.js?v=2.4.0"></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <nav id="navegacao" aria-label="Navegação principal"></nav>
 <main id="conteudo" tabindex="-1"></main>
-<div id="mini" hidden role="region" aria-label="Player"></div>
-<dialog id="player" aria-labelledby="player-tit" data-tema="escuro"></dialog>
+<div id="mini" hidden role="region" aria-label="Tocador"></div>
+<dialog id="player" aria-labelledby="player-tit"></dialog>
 <dialog id="folha" aria-labelledby="folha-tit"></dialog>
 <div id="trava" hidden role="dialog" aria-modal="true" aria-label="Proteção com 4 números"></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 <input type="file" id="foto-in" accept="image/*" hidden>
 <audio id="soma-audio" preload="none"></audio>
-<noscript><p class="sem-js">Para usar o SOMA, ative o JavaScript no seu navegador.</p></noscript>
-<script src="js/config.js?v=2.3.0"></script>
-<script src="dados/textos.pt-BR.js?v=2.3.0"></script>
-<script src="js/icones.js?v=2.3.0"></script>
-<script src="dados/catalogo.js?v=2.3.0"></script>
-<script src="js/estado.js?v=2.3.0"></script>
-<script src="js/servicos.js?v=2.3.0"></script>
-<script src="js/som.js?v=2.3.0"></script>
-<script src="js/audio.js?v=2.3.0"></script>
-<script src="js/guia.js?v=2.3.0"></script>
-<script src="js/telas.js?v=2.3.0"></script>
-<script src="js/app.js?v=2.3.0"></script>
+<noscript><p class="sem-js">Para usar o aplicativo, ative o JavaScript no seu navegador.</p></noscript>
+<script src="js/core/marca.js?v=2.4.0"></script>
+<script src="js/core/config.js?v=2.4.0"></script>
+<script src="dados/textos.pt-BR.js?v=2.4.0"></script>
+<script src="js/core/icones.js?v=2.4.0"></script>
+<script src="js/core/nucleo.js?v=2.4.0"></script>
+<script src="dados/catalogo.js?v=2.4.0"></script>
+<script src="dados/imagens.js?v=2.4.0"></script>
+<script src="dados/imagens-disponiveis.js?v=2.4.0"></script>
+<script src="js/core/armazenamento.js?v=2.4.0"></script>
+<script src="js/knowledge/catalogo.js?v=2.4.0"></script>
+<script src="js/account/conta.js?v=2.4.0"></script>
+<script src="js/method/progresso.js?v=2.4.0"></script>
+<script src="js/method/manual.js?v=2.4.0"></script>
+<script src="js/audio/midia.js?v=2.4.0"></script>
+<script src="js/audio/som.js?v=2.4.0"></script>
+<script src="js/audio/player.js?v=2.4.0"></script>
+<script src="js/intelligence/recomendacoes.js?v=2.4.0"></script>
+<script src="js/intelligence/busca.js?v=2.4.0"></script>
+<script src="js/intelligence/ia.js?v=2.4.0"></script>
+<script src="js/intelligence/voz.js?v=2.4.0"></script>
+<script src="js/intelligence/guia.js?v=2.4.0"></script>
+<script src="js/growth/metricas.js?v=2.4.0"></script>
+<script src="js/growth/compartilhar.js?v=2.4.0"></script>
+<script src="js/experience/ui.js?v=2.4.0"></script>
+<script src="js/experience/telas-entrada.js?v=2.4.0"></script>
+<script src="js/experience/telas-inicio.js?v=2.4.0"></script>
+<script src="js/experience/telas-explorar.js?v=2.4.0"></script>
+<script src="js/experience/telas-guia.js?v=2.4.0"></script>
+<script src="js/experience/telas-manual.js?v=2.4.0"></script>
+<script src="js/experience/telas-perfil.js?v=2.4.0"></script>
+<script src="js/audio/player-ui.js?v=2.4.0"></script>
+<script src="js/experience/app.js?v=2.4.0"></script>
 </body>
 </html>

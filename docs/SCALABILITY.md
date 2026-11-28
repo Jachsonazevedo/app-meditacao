@@ -1,6 +1,6 @@
-# SOMA — Plano de escalabilidade
+# Plano de escalabilidade
 
-Versão 2.3.0 · 27/11/2026
+Versão 2.4.0 · 28/11/2026
 
 **Aviso:** os números de usuários abaixo são **metas de planejamento**, não capacidades comprovadas. O SOMA nunca passou por teste de carga. Nenhuma infraestrutura foi contratada. Nada neste documento deve ser lido como "o SOMA suporta X usuários".
 
@@ -14,6 +14,7 @@ Medidas reais desta versão:
 |---|---|
 | Código e telas (primeira abertura) | ver `TEST-REPORT.md`, seção de desempenho |
 | Áudios pedidos ao abrir o app | 0 (só carregam quando a pessoa toca) |
+| Arquivos pedidos na primeira visita | cerca de 42 (código dividido em 33 módulos, estilos, fonte, ícones); a partir da segunda visita vêm do cache. Quando o volume justificar, juntar os módulos numa etapa de publicação |
 | Tamanho de cada áudio | cerca de 4,3 MB por 3 minutos (MP3 192 kbps = 1,44 MB por minuto) |
 | Total de áudios no repositório | 33 MB (8 faixas) |
 
@@ -103,3 +104,7 @@ O que falta quando o catálogo crescer: carregar o catálogo por partes (hoje é
 | Trocar de fornecedor de IA | O guia já fala um formato próprio, não o de um fornecedor | Adaptador de modelos no servidor |
 
 Ponto de atenção atual: **os masters das faixas existem em um único lugar** (a máquina do projeto). Uma cópia externa é a medida de continuidade mais barata e mais urgente.
+
+## 7. Metas de negócio e capacidade
+
+As metas do fundador (1 milhão de assinantes pagantes ativos em dezembro de 2027; 100 milhões em dezembro de 2031) são metas empresariais, não capacidade técnica. Com assinantes ouvindo em média 20 minutos por dia, 1 milhão de assinantes significa da ordem de 100 mil pessoas ao mesmo tempo nos horários de pico e alguns petabytes de áudio por mês: é a etapa 3 desta tabela, com CDN de áudio, servidor horizontal, banco com réplicas e filas. Nada disso está contratado, nem deve estar antes de haver demanda medida.

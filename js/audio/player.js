@@ -1,11 +1,14 @@
-/* SOMA - motor do player. Uma única instância de <audio> para o app inteiro: a reprodução continua
-   ao trocar de tela e nunca há dois áudios principais ao mesmo tempo.
+/* Audio - serviço central de reprodução. Uma única instância de <audio> para o app inteiro: a reprodução continua
+   ao trocar de tela e nunca há dois áudios principais ao mesmo tempo. Não existe um player por página.
+   Fila: 'fila' (próximas) e 'anteriores' (já tocadas nesta sequência), para Próxima e Anterior.
+   Volume: só onde o aparelho deixa a página controlar (no iPhone o volume é sempre o do aparelho).
    Critério de conclusão: a experiência conta como concluída quando a pessoa ouviu de fato 90% da
    duração (avançar a barra não conta), ou quando marca a etapa como concluída na jornada. */
 (function () {
   var el = document.getElementById('soma-audio');
-  var VELOCIDADES = [0.75, 0.9, 1, 1.1, 1.25, 1.5];
-  var atual = null, fila = [], emFila = false, ouvintes = [], carregando = false, erro = '', vel = 1, repetir = false;
+  var VELOCIDADES = [0.75, 1, 1.25, 1.5, 2];
+  var atual = null, fila = [], anteriores = [], emFila = false, ouvintes = [], carregando = false, erro = '', vel = 1, repetir = false, volume = 1;
+  var volumeControlavel = (function () { try { var a = document.createElement('audio'); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01 && !/iPad|iPhone|iPod/.test(navigator.userAgent); } catch (e) { return false; } })();
   var ultimoT = null, escutado = 0, concluidoAgora = false, pendenteEstat = 0, ultimaGravacao = 0;
   var timer = { modo: null, fim: 0 }, desvanecendo = false;
   var SV = SOMA.servicos, T = SOMA.t, pedido = 0, novasTentativas = 0, MAX_TENTATIVAS = 2;
@@ -18,7 +21,8 @@
   }
   function estado() {
     return { exp: atual, tocando: !!atual && !el.paused && !el.ended, tempo: el.currentTime || 0, duracao: duracao(),
-      carregando: carregando, erro: erro, velocidade: vel, repetir: repetir, timer: restante(), fila: fila.slice() };
+      carregando: carregando, erro: erro, velocidade: vel, repetir: repetir, timer: restante(), fila: fila.slice(), anteriores: anteriores.slice(),
+      temProxima: fila.length > 0, temAnterior: anteriores.length > 0, volume: volume, volumeControlavel: volumeControlavel };
   }
   var agendado = false;
   function avisa() {
@@ -35,7 +39,7 @@
   var ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
   function metadados() {
     if (!ms || !atual || !window.MediaMetadata) return;
-    var u = SV.catalogo.universo(atual.universo);
+    var u = SV.catalogo.categoria(atual.categoria);
     ms.metadata = new MediaMetadata({
       title: atual.titulo, artist: atual.narrador || SOMA.CONFIG.marca.nomeExibicao, album: u ? u.nome : '',
       artwork: [{ src: 'icones/icone-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' }]
@@ -54,6 +58,8 @@
     acao('seekbackward', function (d) { P.pular(-((d && d.seekOffset) || 15)); });
     acao('seekforward', function (d) { P.pular((d && d.seekOffset) || 15); });
     acao('seekto', function (d) { if (d && d.seekTime != null) P.irPara(d.seekTime); });
+    acao('nexttrack', function () { P.proxima(); });
+    acao('previoustrack', function () { P.anterior(); });
   }
 
   /* ---------- eventos do elemento de áudio ---------- */
@@ -84,7 +90,7 @@
       if (d > 0 && d < 1.6 * Math.max(1, vel)) {            /* escuta real (pulos não contam) */
         escutado += d; pendenteEstat += d;
         var dur = duracao();
-        if (!concluidoAgora && dur && escutado >= dur * 0.9) { concluidoAgora = true; SV.historico.concluir(atual.id); if (SOMA.aoConcluir) SOMA.aoConcluir(atual); }
+        if (!concluidoAgora && dur && escutado >= dur * 0.9) { concluidoAgora = true; SV.historico.concluir(atual.id); if (SV.metricas) SV.metricas.registrar('reproducao_concluida', { id: atual.id }); if (SOMA.aoConcluir) SOMA.aoConcluir(atual); }
       }
     }
     ultimoT = t;
@@ -97,9 +103,8 @@
     if (id) SV.historico.guardarPosicao(id, 0, 0);
     fecharEstat();
     if (timer.modo === 'fim') { timer = { modo: null, fim: 0 }; el.loop = repetir; avisa(); return; }
-    var prox = null;
-    while (fila.length && !prox) { var e = SV.catalogo.exp(fila.shift()); if (e && e.disponivel && e.audio) prox = e; }
-    if (prox) { P.carregar(prox, { tocar: true, fila: fila, emFila: true }); return; }
+    if (SV.preferencias && SV.preferencias.obter().autoProxima === false) { avisa(); return; }
+    if (P.proxima(true)) return;
     avisa();
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { guardarPosicao(); fecharEstat(); } });
@@ -135,6 +140,8 @@
     });
   }
 
+  try { var pv = SV.preferencias.obter().velocidade; if (VELOCIDADES.indexOf(pv) >= 0) { vel = pv; el.defaultPlaybackRate = pv; } } catch (e) {}
+
   var P = SOMA.player = {
     VELOCIDADES: VELOCIDADES,
     estado: estado,
@@ -143,15 +150,18 @@
     carregar: function (exp, opts) {
       opts = opts || {};
       if (!exp || !exp.audio || !exp.disponivel) { if (SOMA.avisar) SOMA.avisar(T('conteudo.emPreparacao')); return; }
+      if (!opts.navegando) anteriores = (opts.anteriores || []).slice();
       fila = (opts.fila || []).slice();
-      emFila = fila.length > 0 || !!opts.emFila;     /* numa sequência, cada faixa toca uma vez para a fila poder andar */
+      emFila = fila.length > 0 || anteriores.length > 0 || !!opts.emFila;     /* numa sequência, cada faixa toca uma vez para a fila poder andar */
       if (atual && atual.id === exp.id && el.getAttribute('src') && !precisaRecarregar) {
         if (opts.desde != null) P.irPara(opts.desde);
         if (opts.tocar !== false) P.tocar();
         return;
       }
       guardarPosicao(); fecharEstat();
+      if (opts.navegando && atual && opts.navegando === 'frente') anteriores.push(atual.id);
       atual = exp; erro = ''; ultimoT = null; escutado = 0; concluidoAgora = false; novasTentativas = 0;
+      if (SV.metricas) SV.metricas.registrar('reproducao_iniciada', { id: exp.id, categoria: exp.categoria });
       repetir = !!exp.repetir && !emFila; el.loop = repetir && timer.modo !== 'fim';
       SV.historico.registrarInicio(exp.id);
       metadados();
@@ -177,7 +187,23 @@
       try { el.currentTime = Math.max(0, Math.min(t, d ? d - 0.25 : t)); } catch (e) {}
       ultimoT = null; posicaoMidia(); avisa();
     },
-    velocidade: function (v) { vel = v; el.playbackRate = v; el.defaultPlaybackRate = v; avisa(); },
+    velocidade: function (v) { if (VELOCIDADES.indexOf(+v) < 0) return; vel = +v; el.playbackRate = vel; el.defaultPlaybackRate = vel; avisa(); },
+    volume: function (v) { if (!volumeControlavel) return; volume = Math.max(0, Math.min(1, +v)); el.volume = volume; avisa(); },
+    /* próxima da fila; 'automatica' = chamada pelo fim da faixa */
+    proxima: function (automatica) {
+      var prox = null;
+      while (fila.length && !prox) { var e = SV.catalogo.exp(fila.shift()); if (e && e.disponivel && e.audio) prox = e; }
+      if (!prox) { if (!automatica) avisa(); return false; }
+      P.carregar(prox, { tocar: true, desde: 0, fila: fila, emFila: true, navegando: 'frente' }); return true;
+    },
+    /* volta para a faixa anterior da sequência; se já passou de 5 s, volta ao começo da atual */
+    anterior: function () {
+      if (!atual) return false;
+      if ((el.currentTime || 0) > 5 || !anteriores.length) { P.irPara(0); return true; }
+      var id = anteriores.pop(), e = SV.catalogo.exp(id); if (!e) return false;
+      var resto = [atual.id].concat(fila);
+      P.carregar(e, { tocar: true, desde: 0, fila: resto, emFila: true, navegando: 'tras' }); return true;
+    },
     repetir: function (b) { repetir = !!b; el.loop = repetir && timer.modo !== 'fim'; avisa(); },
     temporizador: function (m) {
       if (!m) timer = { modo: null, fim: 0 };
@@ -188,7 +214,7 @@
     fechar: function () {
       guardarPosicao(); fecharEstat(); el.pause();
       pedido++; precisaRecarregar = false; el.removeAttribute('src'); try { el.load(); } catch (e) {}
-      atual = null; fila = []; emFila = false; erro = ''; carregando = false; timer = { modo: null, fim: 0 };
+      atual = null; fila = []; anteriores = []; emFila = false; erro = ''; carregando = false; timer = { modo: null, fim: 0 };
       if (ms) { ms.metadata = null; ms.playbackState = 'none'; }
       avisa();
     }

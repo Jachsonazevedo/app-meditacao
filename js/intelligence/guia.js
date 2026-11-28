@@ -1,8 +1,7 @@
-/* SOMA - Meu guia (DEMONSTRAÇÃO).
-   Nesta versão o guia funciona no próprio aparelho, com palavras-chave e o catálogo real.
-   Não é uma inteligência artificial e nunca recomenda um conteúdo que não esteja no catálogo.
-   Para ligar um agente de IA no futuro: CONFIG.guia.modo = 'api' e CONFIG.guia.endpoint = URL do seu servidor.
-   O servidor recebe { mensagem, historico } e devolve { mensagens: [{ texto, cards, links }], opcoes } (ver README.md).
+/* Intelligence - Meu guia (DEMONSTRAÇÃO por regras).
+   Funciona no próprio aparelho, com palavras-chave e o catálogo real. Não é inteligência artificial e nunca
+   recomenda um conteúdo que não exista. Com um servidor de IA configurado (js/intelligence/ia.js), passa a usá-lo
+   e volta às regras se ele falhar. A regra de apoio em situação de risco (CVV/SAMU) roda SEMPRE aqui, antes de tudo.
    A conversa fica só na memória: não é guardada no aparelho. */
 (function () {
   var CAT = SOMA.servicos.catalogo;
@@ -36,12 +35,12 @@
       dica: 'No player, use o temporizador para o som parar sozinho.' },
     { id: 'dinheiro', chaves: ['dinheiro', 'prosper', 'financ', 'riqueza', 'abundan', 'divida', 'orcamento', 'economizar', 'gastos', 'salario'],
       pergunta: 'Você gostaria de entender melhor suas crenças sobre dinheiro ou aprender estratégias práticas de organização financeira?',
-      opcoes: [{ rotulo: 'Minhas crenças sobre dinheiro', chaves: ['crenc', 'relacao', 'sentimento', 'entender'], universo: 'prosperidade', preparar: ['minha-relacao-com-dinheiro'] },
-               { rotulo: 'Organização financeira', chaves: ['organiz', 'pratic', 'estrateg', 'orcamento', 'planilha'], universo: 'prosperidade', preparar: ['organizar-o-dinheiro-do-mes'] }],
+      opcoes: [{ rotulo: 'Minhas crenças sobre dinheiro', chaves: ['crenc', 'relacao', 'sentimento', 'entender'], categoria: 'prosperidade', preparar: ['minha-relacao-com-dinheiro'] },
+               { rotulo: 'Organização financeira', chaves: ['organiz', 'pratic', 'estrateg', 'orcamento', 'planilha'], categoria: 'dinheiro', preparar: ['organizar-o-dinheiro-do-mes'] }],
       dica: 'O SOMA oferece conhecimento geral sobre dinheiro. Não faz recomendação financeira individual.' },
     { id: 'mente', chaves: ['minha mente', 'mente', 'pensamento', 'habito', 'cerebro', 'autoconhecimento', 'me conhecer', 'conhecer melhor'],
       pergunta: 'Você quer entender como a mente funciona ou prefere um momento de silêncio para observar seus pensamentos?',
-      opcoes: [{ rotulo: 'Entender a mente', chaves: ['entender', 'funciona', 'aprender'], universo: 'mente', preparar: ['como-a-mente-forma-habitos'] },
+      opcoes: [{ rotulo: 'Entender a mente', chaves: ['entender', 'funciona', 'aprender'], categoria: 'mente', preparar: ['como-a-mente-forma-habitos'] },
                { rotulo: 'Um momento de silêncio', chaves: ['silencio', 'observar', 'calma', 'momento'], recomendar: ['preludio-em-do-maior', 'tambor-do-coracao'] }] },
     { id: 'confianca', chaves: ['confian', 'coragem', 'autoestima', 'seguranc', 'insegur', 'acreditar em mim'],
       pergunta: 'Vamos por partes. Você quer começar acalmando o corpo ou prefere algo para começar o dia com disposição?',
@@ -49,10 +48,10 @@
                { rotulo: 'Começar o dia', chaves: ['dia', 'disposic', 'manha', 'comecar', 'energia'], recomendar: ['floresta-ao-amanhecer', 'preludio-em-do-maior'] }] },
     { id: 'aprender', chaves: ['aprender', 'conhecer', 'saber', 'curios', 'historia', 'ciencia', 'filosof', 'universo', 'planeta', 'estrela', 'geografia', 'astronom', 'pensador', 'novo', 'nova'],
       pergunta: 'Que bom! Qual assunto chama mais a sua atenção?',
-      opcoes: [{ rotulo: 'Filosofia', chaves: ['filosof', 'pensador'], universo: 'pensadores' },
-               { rotulo: 'História', chaves: ['historia', 'passado'], universo: 'nossa-historia' },
-               { rotulo: 'Ciência e universo', chaves: ['ciencia', 'universo', 'estrela', 'planeta', 'astronom', 'espaco'], universo: 'universo' },
-               { rotulo: 'A mente', chaves: ['mente', 'cerebro'], universo: 'mente' }] },
+      opcoes: [{ rotulo: 'Filosofia', chaves: ['filosof', 'pensador'], categoria: 'filosofia' },
+               { rotulo: 'História', chaves: ['historia', 'passado'], categoria: 'historia' },
+               { rotulo: 'Ciência e universo', chaves: ['ciencia', 'universo', 'estrela', 'planeta', 'astronom', 'espaco'], categoria: 'astronomia' },
+               { rotulo: 'A mente', chaves: ['mente', 'cerebro'], categoria: 'mente' }] },
     { id: 'despertar', chaves: ['manha', 'acordar', 'despertar', 'energia', 'disposic', 'animo', 'inspir', 'motiva'],
       pergunta: 'Para começar bem, você prefere sons da natureza ou uma música serena?',
       opcoes: [{ rotulo: 'Sons da natureza', chaves: ['natureza', 'passaro', 'floresta'], recomendar: ['floresta-ao-amanhecer'] },
@@ -72,13 +71,13 @@
       var ids = disponiveis(op.recomendar);
       msgs.push({ texto: ids.length > 1 ? 'Estas são boas opções para agora. Comece pela primeira:' : 'Esta é uma boa opção para agora:', cards: ids.slice(0, 2) });
       if (op.respirar) msgs.push({ texto: 'Se quiser, também há uma respiração guiada, bem suave.', links: [{ rotulo: 'Abrir a respiração guiada', href: '#/respirar' }] });
-    } else if (op.universo) {
-      var u = CAT.universo(op.universo), reais = CAT.doUniverso(op.universo).filter(function (e) { return e.disponivel; });
-      if (reais.length) msgs.push({ texto: 'No universo “' + u.nome + '” você já pode ouvir:', cards: reais.slice(0, 2).map(function (e) { return e.id; }) });
+    } else if (op.categoria) {
+      var u = CAT.categoria(op.categoria), reais = CAT.daCategoria(op.categoria).filter(function (e) { return e.disponivel; });
+      if (reais.length) msgs.push({ texto: 'Em “' + u.nome + '” você já pode ouvir:', cards: reais.slice(0, 2).map(function (e) { return e.id; }) });
       else msgs.push({ texto: 'Os conteúdos de “' + u.nome + '” ainda estão em preparação. Não quero indicar algo que ainda não existe. Veja o que está planejado:' });
-      var prep = (op.preparar || CAT.doUniverso(op.universo).filter(function (e) { return !e.disponivel; }).map(function (e) { return e.id; })).slice(0, 2);
+      var prep = (op.preparar || CAT.daCategoria(op.categoria).filter(function (e) { return !e.disponivel; }).map(function (e) { return e.id; })).slice(0, 2);
       if (prep.length) msgs.push({ cards: prep });
-      msgs.push({ links: [{ rotulo: 'Abrir o universo ' + u.nome, href: '#/universo/' + u.id }] });
+      msgs.push({ links: [{ rotulo: 'Abrir ' + u.nome, href: '#/categoria/' + u.id }] });
     }
     if (intencao.dica) msgs.push({ texto: intencao.dica });
     return { mensagens: msgs, opcoes: ['Quero outra sugestão', 'Ver tudo no Explorar'] };
@@ -117,6 +116,9 @@
     /* nova intenção */
     var melhor = null, mp = 0;
     INTENCOES.forEach(function (i) { var p = pontos(t, ps, i.chaves); if (p > mp) { mp = p; melhor = i; } });
+    /* pedido de um assunto específico ("quero conhecer o Japão", "quero aprender matemática"): vai direto à categoria */
+    var cats = CAT.buscarCategorias(texto);
+    if (cats.length && (!melhor || melhor.id === 'aprender')) { ctx.pendente = null; return resultado({}, { categoria: cats[0].id }); }
     if (melhor) return perguntar(melhor);
 
     /* busca direta no catálogo */
@@ -130,33 +132,19 @@
     return { mensagens: [{ texto: 'Desculpe, ainda não sei responder a isso. Posso ajudar com uma destas opções:' }], opcoes: SUGESTOES };
   }
 
-  /* resposta de um servidor futuro: só aceita ids que existem no catálogo */
-  function validar(r) {
-    if (!r || !Array.isArray(r.mensagens)) throw new Error('resposta inválida');
-    r.mensagens = r.mensagens.slice(0, 6).map(function (m) {
-      m = m || {};
-      return { texto: typeof m.texto === 'string' ? m.texto.slice(0, 1200) : '',
-        cards: (Array.isArray(m.cards) ? m.cards : []).filter(function (id) { return !!CAT.exp(id); }).slice(0, 4),
-        /* só aceita atalhos para dentro do app ou telefone de apoio: nunca um endereço vindo de fora */
-        links: (Array.isArray(m.links) ? m.links : []).filter(function (l) { return l && typeof l.rotulo === 'string' && /^(#\/[a-z0-9\/-]*|tel:1[0-9]{2})$/.test(l.href || ''); }).slice(0, 3) };
-    });
-    r.opcoes = (Array.isArray(r.opcoes) ? r.opcoes : []).filter(function (o) { return typeof o === 'string'; }).slice(0, 6);
-    if (r.ir && !/^#\/[a-z0-9\/-]*$/.test(r.ir)) delete r.ir;
-    return r;
-  }
-
+  var ctrl = null;
   SOMA.guia = {
     SUGESTOES: SUGESTOES,
-    demonstracao: function () { return SOMA.CONFIG.guia.modo !== 'api' || !SOMA.CONFIG.guia.endpoint; },
+    demonstracao: function () { return !SOMA.servicos.ia.disponivel(); },
     reiniciar: function () { ctx = { pendente: null, tentativas: 0, historico: [] }; },
+    cancelar: function () { if (ctrl) { ctrl.abort(); ctrl = null; return true; } return false; },
     responder: function (texto) {
       ctx.historico.push({ de: 'pessoa', texto: texto });
-      var cfg = SOMA.CONFIG.guia;
-      if (cfg.modo === 'api' && cfg.endpoint && navigator.onLine) {
-        return SOMA.servicos.pedir(cfg.endpoint, { corpo: { mensagem: texto, historico: ctx.historico.slice(-10) }, tempoMs: cfg.tempoLimiteMs || 12000, tentativas: 0 })
-          .then(validar).catch(function () { return regras(texto); });
-      }
-      return Promise.resolve(regras(texto));
+      var r0 = regras(texto);
+      if (r0.crise || !SOMA.servicos.ia.disponivel() || navigator.onLine === false) return Promise.resolve(r0);
+      ctrl = window.AbortController ? new AbortController() : null;
+      return SOMA.servicos.ia.perguntar('guia', texto, ctx.historico, ctrl && ctrl.signal)
+        .then(function (r) { ctrl = null; return r; }, function (e) { ctrl = null; if (e && e.tipo === 'cancelado') return { cancelado: true, mensagens: [], opcoes: SUGESTOES }; return r0; });
     }
   };
 })();

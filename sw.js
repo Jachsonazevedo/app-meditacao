@@ -1,12 +1,13 @@
-/* SOMA - service worker.
+/* Service worker (funcionamento sem internet).
+   Nunca guarda dados pessoais: só os arquivos públicos do app e os áudios que a pessoa pede para baixar.
    - Telas e código: busca primeiro na internet (pega a versão nova); sem internet, usa a cópia guardada.
    - Áudios: NÃO são guardados automaticamente. Só tocam sem internet os que a pessoa baixou
      (botão "Baixar para ouvir sem internet"), servidos daqui com suporte a trechos (Range).
    Ao publicar uma versão nova, troque o número em VERSAO. */
-var VERSAO = 'soma-2.3.0-02';
+var VERSAO = 'soma-2.4.0-01';
 var DOWNLOADS = 'soma-downloads';
-var BASE = ['./', 'index.html', 'offline.html', 'css/soma.css?v=2.3.0', 'js/aparencia.js?v=2.3.0', 'js/config.js?v=2.3.0', 'dados/textos.pt-BR.js?v=2.3.0', 'js/icones.js?v=2.3.0', 'dados/catalogo.js?v=2.3.0',
-  'js/estado.js?v=2.3.0', 'js/servicos.js?v=2.3.0', 'js/som.js?v=2.3.0', 'js/audio.js?v=2.3.0', 'js/guia.js?v=2.3.0', 'js/telas.js?v=2.3.0', 'js/app.js?v=2.3.0',
+var PASTA_AUDIO = new URL('audio/', self.registration ? self.registration.scope : self.location.href).pathname;
+var BASE = ['./', 'index.html', 'offline.html', 'css/soma.css?v=2.4.0', 'js/core/aparencia.js?v=2.4.0', 'js/core/marca.js?v=2.4.0', 'js/core/config.js?v=2.4.0', 'dados/textos.pt-BR.js?v=2.4.0', 'js/core/icones.js?v=2.4.0', 'js/core/nucleo.js?v=2.4.0', 'dados/catalogo.js?v=2.4.0', 'dados/imagens.js?v=2.4.0', 'dados/imagens-disponiveis.js?v=2.4.0', 'js/core/armazenamento.js?v=2.4.0', 'js/knowledge/catalogo.js?v=2.4.0', 'js/account/conta.js?v=2.4.0', 'js/method/progresso.js?v=2.4.0', 'js/method/manual.js?v=2.4.0', 'js/audio/midia.js?v=2.4.0', 'js/audio/som.js?v=2.4.0', 'js/audio/player.js?v=2.4.0', 'js/intelligence/recomendacoes.js?v=2.4.0', 'js/intelligence/busca.js?v=2.4.0', 'js/intelligence/ia.js?v=2.4.0', 'js/intelligence/voz.js?v=2.4.0', 'js/intelligence/guia.js?v=2.4.0', 'js/growth/metricas.js?v=2.4.0', 'js/growth/compartilhar.js?v=2.4.0', 'js/experience/ui.js?v=2.4.0', 'js/experience/telas-entrada.js?v=2.4.0', 'js/experience/telas-inicio.js?v=2.4.0', 'js/experience/telas-explorar.js?v=2.4.0', 'js/experience/telas-guia.js?v=2.4.0', 'js/experience/telas-manual.js?v=2.4.0', 'js/experience/telas-perfil.js?v=2.4.0', 'js/audio/player-ui.js?v=2.4.0', 'js/experience/app.js?v=2.4.0',
   'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/simbolo.svg', 'assets/images/boas-vindas/soma-boas-vindas-720.webp',
   'fontes/atkinson-hyperlegible-next-latin-400-normal.woff2', 'fontes/atkinson-hyperlegible-next-latin-600-normal.woff2', 'fontes/atkinson-hyperlegible-next-latin-700-normal.woff2'];
 
@@ -38,7 +39,8 @@ self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
 
-  if (url.pathname.indexOf('/audio/') >= 0) {
+  /* só os arquivos de som da pasta audio/ na raiz do site (o código em js/audio/ segue a regra das telas) */
+  if (url.pathname.indexOf(PASTA_AUDIO) === 0) {
     /* só responde se o áudio foi baixado; senão, deixa o navegador buscar normalmente */
     e.respondWith(caches.open(DOWNLOADS).then(function (c) { return c.match(url.pathname, { ignoreSearch: true }); })
       .then(function (r) { return r ? comTrecho(req, r) : fetch(req); }));

@@ -1,6 +1,6 @@
-# SOMA — Segurança e privacidade
+# Segurança e privacidade
 
-Versão 2.3.0 · 27/11/2026 · Situações conforme a legenda de `ARCHITECTURE.md`.
+Versão 2.4.0 · 28/11/2026 · Situações conforme a legenda de `ARCHITECTURE.md`.
 
 ## 1. O que o SOMA é hoje, do ponto de vista de segurança
 
@@ -121,6 +121,24 @@ Este documento descreve a engenharia. A adequação jurídica (política de priv
 4. Testar em aparelhos reais o comportamento do armazenamento no Safari do iPhone, que pode apagar dados de sites pouco usados.
 5. Todo o bloco de conta e servidor (seções 4 e 5).
 
-## 8. Como avisar sobre um problema de segurança
+## 8. O que mudou na 2.4
+
+| Item | Medida | Situação |
+|---|---|---|
+| Formulários de conta (telefone e senha) | Validam no aparelho e não enviam nada: sem servidor, o serviço de autenticação responde "indisponível". A senha é apagada do campo logo depois. Campos com `autocomplete="off"` para o navegador não guardar uma senha que não existe | Implementado e testado (nenhum pedido de rede, nada no armazenamento) |
+| Senhas | Nunca guardadas no aparelho nem em arquivos públicos. No servidor futuro: Argon2id ou bcrypt, sessão por token de validade curta | Planejado |
+| Telefone | Normalizado no padrão internacional (E.164); nunca tratado como prova de identidade sem verificação por código | Implementado (normalização) / planejado (verificação) |
+| Sessão do visitante | "Sair" encerra a sessão do aparelho, fecha o tocador, apaga a conversa do guia, a busca e as anotações não guardadas do Meu Manual; o perfil continua. "Apagar meu perfil" remove tudo | Implementado e testado |
+| Meu Manual (possíveis dados sensíveis) | Por padrão só na memória. Gravar no aparelho exige escolha explícita após aviso; chave separada (`soma.manual`), fora do cache do app e das métricas; nunca enviado; exportável e apagável | Implementado e testado |
+| Métricas | Só contagens por dia, no aparelho; propriedades filtradas (códigos curtos), sem nome, texto digitado ou anotação | Implementado e testado |
+| Origem de campanha e indicação (`?ref=`, `utm_`) | Só códigos curtos validados; guardados uma vez; o endereço é limpo | Implementado e testado |
+| Microfone | Aviso na primeira vez: o reconhecimento é do navegador (no Chrome, do Google) | Implementado |
+| Adaptador de IA | O app só fala com servidor próprio (`CONFIG.ia.endpoint`), nunca com fornecedor; nenhuma chave no código; resposta conferida | Preparado e testado com servidor simulado |
+| Service worker | Regra de áudio restrita à pasta `audio/` da raiz (a pasta de código `js/audio/` era tratada como áudio sem internet; achado e corrigido pelos testes) | Implementado e testado |
+| Ferramentas de linha de comando (`ferramentas/`) | Rodam só na máquina do projeto; publicadas junto com o app, sem segredos | — |
+
+Dependem de servidor (não existem): verificação de telefone, recuperação de conta, troca de telefone, limite de tentativas no servidor, sessões, controle de acesso Premium, auditoria, área administrativa, rotação de credenciais, cópia de segurança dos dados das pessoas.
+
+## 9. Como avisar sobre um problema de segurança
 
 Pelo responsável do projeto, no perfil do GitHub que mantém este repositório. Não abra um problema público com detalhes de uma falha.
